@@ -7,6 +7,7 @@
 - **コーデ** (outfit): ある日に着た服の組と、その日の最高/最低気温・湿度・降水量
 - **おすすめ**: 今日の天気から要る暖かさの合計を決め、手持ちの服から一番近い組を選ぶ (`src/recommend.ts`)
 - **似た日**: 平均気温 ±2℃・湿度 ±15% の過去のコーデ
+- **同意** (agree): 規約とポリシーの今の版 (`src/terms.ts` の `TERMS_VERSION`) に同意したこと。初めて使うときに 1 回だけ。版を上げたらもう一度。プロフィール (`profiles`) には同意した版だけを持ち、名前は持たない
 
 ## 層と依存の向き
 - Worker (`src/worker/`)
@@ -33,12 +34,27 @@
 | POST | `/api/auth/logout` | Cookie を消す |
 | GET | `/api/me` | `{signedIn: true}` か 401 |
 | DELETE | `/api/account` | アカウントと全データを消す |
+| GET | `/api/profile` | なければ作る → `{agreedVersion, termsVersion}` |
+| POST | `/api/agree` | `{version}` (今の版だけ。違えば 400) → `{ok: true}` |
+| POST | `/api/questions` | `{body, a, b, hours(1・6・24)}` → 201 `{id}` (検査の順は下) |
 | GET/POST | `/api/clothes` | 一覧 (写真なし) / `{kind, warmth, label, photo(base64)}` |
 | GET | `/api/clothes/:id/photo` | 写真 (本人だけ、no-store) |
 | PATCH/DELETE | `/api/clothes/:id` | `{kind?, warmth?, label?}` / 消す |
 | GET/POST | `/api/outfits` | `?limit=` / `{wornOn, itemIds, tempMax, tempMin, humidity, precip}` |
 | DELETE | `/api/outfits/:id` | 消す |
 | GET | `/api/export` | 服 (写真つき) とコーデの JSON |
+
+POST /api/questions の検査の順 (最初に当たったもので返す):
+1. 形 (zod。hours は 1・6・24 だけ) → 400 `形が違う`
+2. 今の版の規約に同意しているか → 403 `規約に同意していない`
+3. body・a・b を trim。空 → 400 `形が違う`
+4. 字数 (`[...s].length`): 問い 30 字・選択肢 15 字まで → 400
+5. A と B が同じ → 400 `A と B が同じ`
+6. 改行など制御文字 → 400 `改行は使えません`
+7. body・a・b の順に `findPersonalInfo` (`src/pii.ts`) → 400 `個人が分かることは書けません (種類)`
+8. 締め切り前の二択が 5 つ以上 → 400 `聞いている二択は 5 つまで`
+9. 1 時間に 10 件 (`actions` の `ask`) → 429 `少し待ってください`
+10. `recordAction` → `addQuestion` (締め切り = 今 + hours 時間) → 201 `{id}`
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
