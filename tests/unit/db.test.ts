@@ -239,3 +239,27 @@ describe("プロフィール (#5)", () => {
     expect(await s.getProfile("ub")).toEqual({ agreedVersion: 0 });
   });
 });
+
+describe("二択の deck (#6)", () => {
+  test("AC-6-1: PBT — deck は自分の二択をけっして返さない", async () => {
+    const users = ["ua", "ub", "uc"] as const;
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(fc.tuple(fc.constantFrom(...users), fc.integer({ min: -2, max: 3 })), { maxLength: 12 }),
+        fc.constantFrom(...users),
+        async (qs, me) => {
+          const { s } = await setup(...users);
+          for (const [i, [owner, hours]] of qs.entries())
+            await s.addQuestion(
+              owner,
+              { id: `q${i}`, body: "問い", a: "A", b: "B", closesAt: NOW + hours * 3_600_000 },
+              NOW,
+            );
+          const mineIds = new Set(qs.flatMap(([owner], i) => (owner === me ? [`q${i}`] : [])));
+          for (const q of await s.deck(me, NOW, 50)) expect(mineIds.has(q.id)).toBe(false);
+        },
+      ),
+      runs(),
+    );
+  });
+});

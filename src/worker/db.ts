@@ -1,6 +1,74 @@
 // D1 に触れてよいのはこのファイルだけ (scripts/db-guard.mjs が CI で止める)。守りの部分 (wakuwaku guard で書き換え禁止)。
 // 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
 // 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
+// 二択は利用者をまたいで読む (deck)。返すのは PublicQuestion だけで、user_id は返さない (持ち主の許可 2026-11-28)。
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** ほかの人に見せてよい二択 (誰が出したかは入れない)。 */
+export interface PublicQuestion {
+  id: string;
+  body: string;
+  a: string;
+  b: string;
+  closesAt: number;
+  createdAt: number;
+}
+
+export interface NewQuestion {
+  id: string;
+  body: string;
+  a: string;
+  b: string;
+  closesAt: number;
+}
+
+export type Choice = "a" | "b";
+
+/** 自分の二択と、その集計。 */
+export interface MyQuestion {
+  id: string;
+  body: string;
+  a: string;
+  b: string;
+  closesAt: number;
+  votesA: number;
+  votesB: number;
+  decided: Choice | null;
+}
+
+/** 自分が票を入れた二択と、自分の票。 */
+export type VotedQuestion = MyQuestion & { mine: Choice };
+
+interface TallyRow {
+  id: string;
+  body: string;
+  a: string;
+  b: string;
+  closes_at: number;
+  votes_a: number;
+  votes_b: number;
+  decided: Choice | null;
+}
+
+const TALLY_COLS =
+  "q.id, q.body, q.a, q.b, q.closes_at, q.decided, " +
+  "(SELECT count(*) FROM votes v WHERE v.question_id = q.id AND v.choice = 'a') AS votes_a, " +
+  "(SELECT count(*) FROM votes v WHERE v.question_id = q.id AND v.choice = 'b') AS votes_b";
+
+function toMine(r: TallyRow): MyQuestion {
+  return {
+    id: r.id,
+    body: r.body,
+    a: r.a,
+    b: r.b,
+    closesAt: r.closes_at,
+    votesA: r.votes_a,
+    votesB: r.votes_b,
+    decided: r.decided,
+  };
+}
 
 export interface DbEnv {
   DB: D1Database;
@@ -222,6 +290,167 @@ export class Store {
       .bind(version, userId)
       .run();
     return r.meta.changes === 1;
+  }
+
+  // ---- 二択と票 ----
+
+  async addQuestion(userId: string, q: NewQuestion, now: number) {
+    await this.#db
+      .prepare(
+        "INSERT INTO questions (id, user_id, body, a, b, closes_at, decided, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, 0, ?)",
+      )
+      .bind(q.id, userId, q.body, q.a, q.b, q.closesAt, now)
+      .run();
+  }
+
+  /** 自分の、締め切り前の二択の数。 */
+  async countOpen(userId: string, now: number): Promise<number> {
+    const row = await this.#db
+      .prepare("SELECT count(*) AS n FROM questions WHERE user_id = ? AND closes_at > ?")
+      .bind(userId, now)
+      .first<{ n: number }>();
+    return (row as { n: number }).n;
+  }
+
+  /** 答えるのカード。自分のでない・締め切り前・非表示でない・まだ票も通報もしていない二択。24 時間に票を多く返した人のものほど先。 */
+  async deck(userId: string, now: number, limit: number): Promise<PublicQuestion[]> {
+    const { results } = await this.#db
+      .prepare(
+        "SELECT q.id, q.body, q.a, q.b, q.closes_at, q.created_at FROM questions q " +
+          "WHERE q.user_id <> ? AND q.closes_at > ? AND q.hidden = 0 " +
+          "AND NOT EXISTS (SELECT 1 FROM votes v WHERE v.question_id = q.id AND v.user_id = ?) " +
+          "AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.question_id = q.id AND r.user_id = ?) " +
+          "ORDER BY (SELECT count(*) FROM votes v WHERE v.user_id = q.user_id AND v.created_at > ?) DESC, " +
+          "q.created_at ASC, q.id ASC LIMIT ?",
+      )
+      .bind(userId, now, userId, userId, now - DAY_MS, limit)
+      .all<{ id: string; body: string; a: string; b: string; closes_at: number; created_at: number }>();
+    return results.map((r) => ({
+      id: r.id,
+      body: r.body,
+      a: r.a,
+      b: r.b,
+      closesAt: r.closes_at,
+      createdAt: r.created_at,
+    }));
+  }
+
+  /** 票を入れる。ない・自分の・締め切りずみ・非表示は missing、もう入れていれば dup。 */
+  async vote(userId: string, qid: string, choice: Choice, now: number): Promise<"ok" | "dup" | "missing"> {
+    const q = await this.#db
+      .prepare("SELECT user_id, closes_at, hidden FROM questions WHERE id = ?")
+      .bind(qid)
+      .first<{ user_id: string; closes_at: number; hidden: number }>();
+    if (q === null || q.user_id === userId || q.closes_at <= now || q.hidden !== 0) return "missing";
+    const r = await this.#db
+      .prepare("INSERT OR IGNORE INTO votes (question_id, user_id, choice, created_at) VALUES (?, ?, ?, ?)")
+      .bind(qid, userId, choice, now)
+      .run();
+    return r.meta.changes === 1 ? "ok" : "dup";
+  }
+
+  /** 票の数だけ (誰が入れたかは返さない)。 */
+  async tally(qid: string): Promise<{ a: number; b: number }> {
+    const row = await this.#db
+      .prepare(
+        "SELECT coalesce(sum(choice = 'a'), 0) AS a, coalesce(sum(choice = 'b'), 0) AS b FROM votes WHERE question_id = ?",
+      )
+      .bind(qid)
+      .first<{ a: number; b: number }>();
+    const t = row as { a: number; b: number };
+    return { a: t.a, b: t.b };
+  }
+
+  /** 自分の二択 (まだ片付けていないもの) を新しい順に、票の数と「こっちにした」つきで。 */
+  async mine(userId: string, now: number): Promise<MyQuestion[]> {
+    const { results } = await this.#db
+      .prepare(
+        `SELECT ${TALLY_COLS} FROM questions q WHERE q.user_id = ? AND q.closes_at > ? ORDER BY q.created_at DESC, q.id DESC`,
+      )
+      .bind(userId, now - DAY_MS)
+      .all<TallyRow>();
+    return results.map(toMine);
+  }
+
+  /** 自分が票を入れた二択 (まだ片付けていないもの) を、入れた新しい順に。 */
+  async voted(userId: string, now: number): Promise<VotedQuestion[]> {
+    const { results } = await this.#db
+      .prepare(
+        `SELECT ${TALLY_COLS}, my.choice AS mine FROM votes my JOIN questions q ON q.id = my.question_id ` +
+          "WHERE my.user_id = ? AND q.closes_at > ? ORDER BY my.created_at DESC, q.id DESC",
+      )
+      .bind(userId, now - DAY_MS)
+      .all<TallyRow & { mine: Choice }>();
+    return results.map((r) => ({ ...toMine(r), mine: r.mine }));
+  }
+
+  /** 「こっちにした」。持ち主だけ。 */
+  async decide(userId: string, qid: string, choice: Choice): Promise<boolean> {
+    const r = await this.#db
+      .prepare("UPDATE questions SET decided = ? WHERE id = ? AND user_id = ?")
+      .bind(choice, qid, userId)
+      .run();
+    return r.meta.changes === 1;
+  }
+
+  /** 自分の二択を、票と通報ごと消す。持ち主だけ。 */
+  async deleteQuestion(userId: string, qid: string): Promise<boolean> {
+    const own = "SELECT id FROM questions WHERE id = ? AND user_id = ?";
+    const res = await this.#db.batch([
+      this.#db.prepare(`DELETE FROM votes WHERE question_id IN (${own})`).bind(qid, userId),
+      this.#db.prepare(`DELETE FROM reports WHERE question_id IN (${own})`).bind(qid, userId),
+      this.#db.prepare("DELETE FROM questions WHERE id = ? AND user_id = ?").bind(qid, userId),
+    ]);
+    return (res[2] as D1Result).meta.changes === 1;
+  }
+
+  /** 通報する (1 人 1 回)。3 人で非表示。ないか自分の二択なら false。 */
+  async report(userId: string, qid: string, now: number): Promise<boolean> {
+    const q = await this.#db
+      .prepare("SELECT user_id FROM questions WHERE id = ?")
+      .bind(qid)
+      .first<{ user_id: string }>();
+    if (q === null || q.user_id === userId) return false;
+    await this.#db.batch([
+      this.#db
+        .prepare("INSERT OR IGNORE INTO reports (question_id, user_id, created_at) VALUES (?, ?, ?)")
+        .bind(qid, userId, now),
+      this.#db
+        .prepare(
+          "UPDATE questions SET hidden = 1 WHERE id = ? AND (SELECT count(*) FROM reports WHERE question_id = ?) >= 3",
+        )
+        .bind(qid, qid),
+    ]);
+    return true;
+  }
+
+  /** 締め切りから 24 時間たった二択を、票と通報ごと消す。 */
+  async sweep(now: number) {
+    const old = "SELECT id FROM questions WHERE closes_at <= ?";
+    const cutoff = now - DAY_MS;
+    await this.#db.batch([
+      this.#db.prepare(`DELETE FROM votes WHERE question_id IN (${old})`).bind(cutoff),
+      this.#db.prepare(`DELETE FROM reports WHERE question_id IN (${old})`).bind(cutoff),
+      this.#db.prepare("DELETE FROM questions WHERE closes_at <= ?").bind(cutoff),
+    ]);
+  }
+
+  /** したことを記録する (回数の上限のため)。1 時間より古い記録は先に消す。 */
+  async recordAction(userId: string, action: string, now: number) {
+    await this.#db.batch([
+      this.#db.prepare("DELETE FROM actions WHERE created_at < ?").bind(now - HOUR_MS),
+      this.#db
+        .prepare("INSERT INTO actions (user_id, action, created_at) VALUES (?, ?, ?)")
+        .bind(userId, action, now),
+    ]);
+  }
+
+  async countActions(userId: string, action: string, since: number): Promise<number> {
+    const row = await this.#db
+      .prepare("SELECT count(*) AS n FROM actions WHERE user_id = ? AND action = ? AND created_at >= ?")
+      .bind(userId, action, since)
+      .first<{ n: number }>();
+    return (row as { n: number }).n;
   }
 
   // ---- 利用者のデータ (全部 user_id で絞る) ----
