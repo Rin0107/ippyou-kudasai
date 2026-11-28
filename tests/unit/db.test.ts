@@ -229,3 +229,13 @@ describe("服とコーデ", () => {
     }
   });
 });
+
+describe("プロフィール (#5)", () => {
+  test("AC-5-1: agree はプロフィールがある人だけ書ける。ほかの人の版は変わらない", async () => {
+    const { s } = await setup("ua", "ub");
+    await s.ensureProfile("ua", NOW);
+    await s.ensureProfile("ub", NOW);
+    expect(await s.agree("ua", 3)).toBe(true);
+    expect(await s.getProfile("ub")).toEqual({ agreedVersion: 0 });
+  });
+});

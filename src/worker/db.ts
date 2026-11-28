@@ -181,11 +181,47 @@ export class Store {
 
   /** アカウントと全データを消す。 */
   async deleteUser(userId: string) {
-    await this.#db.batch(
-      ["outfit_items", "outfits", "clothes", "logins", "passkeys"]
-        .map((t) => this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
-        .concat([this.#db.prepare("DELETE FROM users WHERE id = ?").bind(userId)]),
-    );
+    const own = "SELECT id FROM questions WHERE user_id = ?";
+    await this.#db.batch([
+      // その人の二択に入った票と通報 (外部キーに頼らず消す)
+      this.#db.prepare(`DELETE FROM votes WHERE question_id IN (${own})`).bind(userId),
+      this.#db.prepare(`DELETE FROM reports WHERE question_id IN (${own})`).bind(userId),
+      ...["votes", "reports", "actions", "questions", "profiles"].map((t) =>
+        this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId),
+      ),
+      ...["outfit_items", "outfits", "clothes", "logins", "passkeys"].map((t) =>
+        this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId),
+      ),
+      this.#db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
+    ]);
+  }
+
+  // ---- プロフィール (同意した規約の版だけ。名前は持たない) ----
+
+  /** なければ作り、今のプロフィールを返す。 */
+  async ensureProfile(userId: string, now: number): Promise<{ agreedVersion: number }> {
+    await this.#db
+      .prepare("INSERT OR IGNORE INTO profiles (user_id, agreed_version, created_at) VALUES (?, 0, ?)")
+      .bind(userId, now)
+      .run();
+    return (await this.getProfile(userId)) as { agreedVersion: number };
+  }
+
+  async getProfile(userId: string): Promise<{ agreedVersion: number } | null> {
+    const row = await this.#db
+      .prepare("SELECT agreed_version FROM profiles WHERE user_id = ?")
+      .bind(userId)
+      .first<{ agreed_version: number }>();
+    return row === null ? null : { agreedVersion: row.agreed_version };
+  }
+
+  /** 同意した規約の版を書く。プロフィールがなければ false。 */
+  async agree(userId: string, version: number): Promise<boolean> {
+    const r = await this.#db
+      .prepare("UPDATE profiles SET agreed_version = ? WHERE user_id = ?")
+      .bind(version, userId)
+      .run();
+    return r.meta.changes === 1;
   }
 
   // ---- 利用者のデータ (全部 user_id で絞る) ----
