@@ -38,3 +38,18 @@ main {
 .tabs button[aria-current="page"] {
   font-weight: bold;
 }
+* {
+  box-sizing: border-box;
+}
+/* 聞くの画面: 入力欄は画面の幅に収める (360px でもはみ出さない) */
+.ask {
+  display: grid;
+  gap: 0.75rem;
+}
+.ask input {
+  width: 100%;
+  min-width: 0;
+}
+.ask fieldset input {
+  width: auto;
+}

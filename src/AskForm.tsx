@@ -1,0 +1,71 @@
+// 聞くの画面: 迷っていること (30 字)・A と B (15 字)・時間 (1・6・24 時間) だけで二択を投げる。
+// 送る前に、個人が分かる文 (src/pii.ts) を端末で止める (サーバーも同じ関数で止める)。
+import { useState, type FormEvent } from "react";
+import { api, ApiError } from "./client";
+import { findPersonalInfo } from "./pii";
+
+const HOURS = [1, 6, 24] as const;
+type Hours = (typeof HOURS)[number];
+
+export function AskForm({ onAsked }: { onAsked: () => void }) {
+  const [body, setBody] = useState("");
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const [hours, setHours] = useState<Hours>(1);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const ready = body.trim() !== "" && a.trim() !== "" && b.trim() !== "";
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const q = { body: body.trim(), a: a.trim(), b: b.trim(), hours };
+    for (const text of [q.body, q.a, q.b]) {
+      const kind = findPersonalInfo(text);
+      if (kind) {
+        setError(`個人が分かることは書けません (${kind})`);
+        return;
+      }
+    }
+    setError(null);
+    setSending(true);
+    try {
+      await api.ask(q);
+      setBody("");
+      setA("");
+      setB("");
+      setHours(1);
+      onAsked();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "送れませんでした");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <form className="ask" onSubmit={(e) => void submit(e)}>
+      <input aria-label="迷っていること" maxLength={30} value={body} onChange={(e) => setBody(e.target.value)} />
+      <input aria-label="A" maxLength={15} value={a} onChange={(e) => setA(e.target.value)} />
+      <input aria-label="B" maxLength={15} value={b} onChange={(e) => setB(e.target.value)} />
+      <fieldset aria-label="時間">
+        {HOURS.map((h) => (
+          <label key={h}>
+            <input
+              type="radio"
+              name="hours"
+              value={h}
+              checked={hours === h}
+              onChange={() => setHours(h)}
+            />
+            {`${h} 時間`}
+          </label>
+        ))}
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={!ready || sending}>
+        {"聞く"}
+      </button>
+    </form>
+  );
+}
