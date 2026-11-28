@@ -6,7 +6,19 @@ const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
 vi.mock("../../src/passkey", () => pk);
 
 import { remaining, share } from "../../src/MyPage";
-import { button, click, dialog, HOUR, NOW, render, section, setup, tab, teardown, type World } from "./plan/app-harness";
+import {
+  button,
+  click,
+  dialog,
+  HOUR,
+  NOW,
+  render,
+  section,
+  setup,
+  tab,
+  teardown,
+  type World,
+} from "./plan/app-harness";
 
 let w: World;
 beforeEach(() => {
