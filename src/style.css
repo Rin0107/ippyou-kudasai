@@ -113,6 +113,16 @@ main {
   font-weight: bold;
   margin-inline-end: 0.5rem;
 }
+/* マイページの票を入れた二択: 押せない行。聞いたことの行と同じ余白で、下の余白は見出しの分だけ */
+.asked.voted {
+  padding-bottom: 1rem;
+}
+.voted li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  min-width: 0;
+}
 /* 結果のシート: 画面の下から出る。上の角を丸め、下は safe-area (ホームバー) の分だけ余白を足す */
 .sheet {
   position: fixed;

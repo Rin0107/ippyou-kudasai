@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
 vi.mock("../../src/passkey", () => pk);
 
-import { remaining } from "../../src/MyPage";
+import { remaining, share } from "../../src/MyPage";
 import { HOUR, NOW, render, section, setup, tab, teardown, type World } from "./plan/app-harness";
 
 let w: World;
@@ -48,4 +48,27 @@ test("通信そのものが失敗したら「読み込めませんでした」",
   expect(section(el, "マイページ")?.querySelector('[role="alert"]')?.textContent).toBe(
     "読み込めませんでした",
   );
+});
+
+test("自分が入れた方の割合: 四捨五入、票がなければ 0", () => {
+  const q = { id: "x", body: "問い", a: "A", b: "B", closesAt: NOW, decided: null };
+  expect(share({ ...q, mine: "a", votesA: 9, votesB: 3 })).toBe(75);
+  expect(share({ ...q, mine: "b", votesA: 9, votesB: 3 })).toBe(25);
+  expect(share({ ...q, mine: "a", votesA: 1, votesB: 2 })).toBe(33);
+  expect(share({ ...q, mine: "b", votesA: 1, votesB: 2 })).toBe(67);
+  expect(share({ ...q, mine: "a", votesA: 1, votesB: 7 })).toBe(13);
+  expect(share({ ...q, mine: "a", votesA: 0, votesB: 0 })).toBe(0);
+});
+
+test("票を入れた二択がなくても、見出しと聞いたことは出る", async () => {
+  w.routes.voted = () => [200, { questions: [] }];
+  const el = await render();
+  await tab(el, "マイページ");
+  const page = section(el, "マイページ") as HTMLElement;
+  expect([...page.querySelectorAll("h2")].map((h) => h.textContent)).toEqual([
+    "票を入れた二択",
+    "聞いたこと",
+  ]);
+  expect(page.querySelectorAll('ul[aria-label="票を入れた二択"] li')).toHaveLength(0);
+  expect(page.querySelectorAll('ul[aria-label="聞いたこと"] li')).toHaveLength(3);
 });
