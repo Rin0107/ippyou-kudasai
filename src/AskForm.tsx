@@ -45,19 +45,18 @@ export function AskForm({ onAsked }: { onAsked: () => void }) {
 
   return (
     <form className="ask" onSubmit={(e) => void submit(e)}>
-      <input aria-label="迷っていること" maxLength={30} value={body} onChange={(e) => setBody(e.target.value)} />
+      <input
+        aria-label="迷っていること"
+        maxLength={30}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+      />
       <input aria-label="A" maxLength={15} value={a} onChange={(e) => setA(e.target.value)} />
       <input aria-label="B" maxLength={15} value={b} onChange={(e) => setB(e.target.value)} />
       <fieldset aria-label="時間">
         {HOURS.map((h) => (
           <label key={h}>
-            <input
-              type="radio"
-              name="hours"
-              value={h}
-              checked={hours === h}
-              onChange={() => setHours(h)}
-            />
+            <input type="radio" name="hours" value={h} checked={hours === h} onChange={() => setHours(h)} />
             {`${h} 時間`}
           </label>
         ))}
