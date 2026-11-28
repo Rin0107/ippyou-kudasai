@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-// 答えるの画面 (src/Deck.tsx) の細かいところ: 経過時間の境目・B の割合・読み込みの失敗・票の通信の失敗。
+// 答えるの画面 (src/Deck.tsx) の細かいところ: 経過時間の境目・B の割合・読み込みの失敗・票の通信の失敗・その他のメニュー・通報の失敗。
+import { act } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
@@ -73,4 +74,32 @@ test("deck の通信そのものが失敗したら「読み込めませんでし
   };
   const el = await render();
   expect(section(el, "答える")?.querySelector('[role="alert"]')?.textContent).toBe("読み込めませんでした");
+});
+
+test("その他のメニューは、もう一度押すか外を押すと閉じる", async () => {
+  const el = await render();
+  const more = button(card(el, "d1"), "その他");
+  const menu = () => document.querySelector('[role="menu"]');
+  await click(more);
+  expect(more?.getAttribute("aria-expanded")).toBe("true");
+  await click(more);
+  expect(menu()).toBeNull();
+  await click(more);
+  (menu() as HTMLElement).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  expect(menu()).not.toBeNull();
+  await act(async () => {
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  });
+  expect(menu()).toBeNull();
+});
+
+test("通報を送れなければ、カードは残り「通報を送れませんでした」と出る", async () => {
+  w.routes["questions/d1/report"] = () => {
+    throw new Error("offline");
+  };
+  const el = await render();
+  vi.mocked(confirm).mockReturnValueOnce(true);
+  await click(button(card(el, "d1"), "その他"));
+  await click(document.querySelector('[role="menuitem"]'));
+  expect(card(el, "d1").querySelector('[role="alert"]')?.textContent).toBe("通報を送れませんでした");
 });

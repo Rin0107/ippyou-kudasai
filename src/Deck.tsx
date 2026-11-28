@@ -1,6 +1,6 @@
 // 答えるの画面: 1 画面に 1 枚のカード。上にスワイプで次 (scroll-snap、src/style.css の .deck と .card)。
 // 押すだけで票を入れ、そのカードに割合と人数を出す。補足は経過時間だけ (理由の欄は置かない)。
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Choice, type PublicQuestion } from "./client";
 
 const MINUTE = 60_000;
@@ -15,7 +15,44 @@ export function ago(createdAt: number, now: number): string {
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
-function Card({ q, now }: { q: PublicQuestion; now: number }) {
+/** カードの右上の「その他」(⋯)。開くと「通報する」だけの小さなメニュー。外を押すと閉じる。 */
+function More({ onReport }: { onReport: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  return (
+    <div className="more" ref={box}>
+      <button type="button" aria-label="その他" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {"⋯"}
+      </button>
+      {open && (
+        <div className="menu" role="menu" aria-label="カードのメニュー">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onReport();
+            }}
+          >
+            {"通報する"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReported: (id: string) => void }) {
   const [mine, setMine] = useState<Choice | null>(null);
   const [tally, setTally] = useState<{ a: number; b: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +68,17 @@ function Card({ q, now }: { q: PublicQuestion; now: number }) {
       setError(message(e, "票を送れませんでした"));
     } finally {
       setSending(false);
+    }
+  }
+
+  async function report() {
+    if (!confirm("この二択を通報しますか?")) return;
+    setError(null);
+    try {
+      await api.report(q.id);
+      onReported(q.id);
+    } catch (e) {
+      setError(message(e, "通報を送れませんでした"));
     }
   }
 
@@ -53,6 +101,7 @@ function Card({ q, now }: { q: PublicQuestion; now: number }) {
 
   return (
     <article className="card" data-id={q.id}>
+      <More onReport={() => void report()} />
       <h2>{q.body}</h2>
       {option("a", q.a, pa)}
       {option("b", q.b, total > 0 ? 100 - pa : 0)}
@@ -80,6 +129,12 @@ export function Deck() {
 
   useEffect(fetchDeck, [fetchDeck]);
 
+  // 通報したカードはすぐ一覧から外す
+  const drop = useCallback(
+    (id: string) => setDeck((d) => d && { ...d, questions: d.questions.filter((q) => q.id !== id) }),
+    [],
+  );
+
   const retry = (
     <button type="button" onClick={fetchDeck}>
       {"もう一度さがす"}
@@ -104,7 +159,7 @@ export function Deck() {
   return (
     <div className="deck">
       {deck.questions.map((q) => (
-        <Card key={q.id} q={q} now={deck.now} />
+        <Card key={q.id} q={q} now={deck.now} onReported={drop} />
       ))}
     </div>
   );
