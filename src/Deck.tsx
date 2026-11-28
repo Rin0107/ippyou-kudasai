@@ -15,7 +15,7 @@ export function ago(createdAt: number, now: number): string {
 
 const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
-function Card({ q }: { q: PublicQuestion }) {
+function Card({ q, now }: { q: PublicQuestion; now: number }) {
   const [mine, setMine] = useState<Choice | null>(null);
   const [tally, setTally] = useState<{ a: number; b: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,30 +58,30 @@ function Card({ q }: { q: PublicQuestion }) {
       {option("b", q.b, total > 0 ? 100 - pa : 0)}
       {done && <p className="total">{`${total} 人`}</p>}
       {error && <p role="alert">{error}</p>}
-      <span className="ago">{ago(q.createdAt, Date.now())}</span>
+      <span className="ago">{ago(q.createdAt, now)}</span>
     </article>
   );
 }
 
 export function Deck() {
-  const [deck, setDeck] = useState<PublicQuestion[] | null>(null);
+  // 読めた時刻 (now) も一緒に持つ。経過時間はその時刻から数える (描くたびに時計を読まない)
+  const [deck, setDeck] = useState<{ questions: PublicQuestion[]; now: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setDeck(await api.deck());
-    } catch (e) {
-      setError(message(e, "読み込めませんでした"));
-    }
+  const fetchDeck = useCallback(() => {
+    api.deck().then(
+      (questions) => {
+        setError(null);
+        setDeck({ questions, now: Date.now() });
+      },
+      (e: unknown) => setError(message(e, "読み込めませんでした")),
+    );
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(fetchDeck, [fetchDeck]);
 
   const retry = (
-    <button type="button" onClick={() => void load()}>
+    <button type="button" onClick={fetchDeck}>
       {"もう一度さがす"}
     </button>
   );
@@ -94,7 +94,7 @@ export function Deck() {
       </div>
     );
   if (deck === null) return <p>{"読み込み中…"}</p>;
-  if (deck.length === 0)
+  if (deck.questions.length === 0)
     return (
       <div className="empty">
         <p>{"いまは二択がありません"}</p>
@@ -103,8 +103,8 @@ export function Deck() {
     );
   return (
     <div className="deck">
-      {deck.map((q) => (
-        <Card key={q.id} q={q} />
+      {deck.questions.map((q) => (
+        <Card key={q.id} q={q} now={deck.now} />
       ))}
     </div>
   );
