@@ -10,3 +10,212 @@ main {
   margin: 0 auto;
   padding: 1rem;
 }
+/* ダイアログ: 全画面の上に重ね、本文は 36em までの行で、長ければスクロールする */
+.dialog {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: Canvas;
+  color: CanvasText;
+  padding: 1rem;
+}
+.dialog-body {
+  max-width: 36em;
+  margin: 0 auto;
+}
+/* 下のタブ: 画面の下に固定し、3 つを同じ幅に */
+.tabs {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: Canvas;
+  border-top: 1px solid GrayText;
+}
+.tabs button {
+  min-height: 3rem;
+}
+.tabs button[aria-current="page"] {
+  font-weight: bold;
+}
+* {
+  box-sizing: border-box;
+}
+/* 聞くの画面: 入力欄は画面の幅に収める (360px でもはみ出さない) */
+.ask {
+  display: grid;
+  gap: 0.75rem;
+}
+.ask input {
+  width: 100%;
+  min-width: 0;
+}
+.ask fieldset input {
+  width: auto;
+}
+/* 答えるの画面: 1 画面に 1 枚。上にスワイプで次のカードに 1 枚ずつ止まる。
+   高さは画面から 見出し・余白・下のタブ (3rem) の分を引いたもの */
+.deck {
+  height: calc(100dvh - 9rem);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+.card {
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.card {
+  position: relative;
+}
+/* カードの右上の「その他」(⋯) と、その下に重なる小さなメニュー */
+.card .more {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+.card .more > button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  border: 1px solid GrayText;
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+}
+.menu [role="menuitem"] {
+  white-space: nowrap;
+  min-height: 2.75rem;
+}
+.card .option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card .option button {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+}
+.card .ago {
+  color: GrayText;
+}
+/* A と B の色: 選択肢の文字の色だけ (色の帯・棒は置かない)。A は朱、B は青緑 */
+.choice-a {
+  color: #e4572e;
+}
+.choice-b {
+  color: #139a8f;
+}
+/* マイページの聞いたこと: 1 行に 1 つ。問い・人数と残り時間・多かった方 */
+.asked {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.asked button {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+  text-align: start;
+  padding: 0.75rem;
+}
+.asked .meta,
+.asked .none {
+  color: GrayText;
+}
+.asked .lead {
+  font-weight: bold;
+  margin-inline-end: 0.5rem;
+}
+/* マイページの票を入れた二択: 押せない行。聞いたことの行と同じ余白で、下の余白は見出しの分だけ */
+.asked.voted {
+  padding-bottom: 1rem;
+}
+.voted li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  min-width: 0;
+}
+/* 結果のシート: 画面の下から出る。上の角を丸め、下は safe-area (ホームバー) の分だけ余白を足す */
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: Canvas;
+  color: CanvasText;
+  border-top: 1px solid GrayText;
+  border-radius: 1rem 1rem 0 0;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.75rem;
+  z-index: 1;
+}
+.sheet h2 {
+  margin: 0;
+}
+.sheet .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sheet .row button {
+  grid-column: 1 / -1;
+  min-height: 3rem;
+}
+.sheet .label {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.sheet .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.sheet .actions button {
+  min-height: 3rem;
+}
+/* 設定: マイページの下。言葉だけの行を縦に並べる (補足の説明文なし)。下のタブに隠れないよう、下に余白 */
+.settings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 2rem 0 calc(4rem + env(safe-area-inset-bottom));
+}
+.settings h2 {
+  margin: 0;
+}
+.settings .passkey {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+}
+.settings button {
+  min-height: 3rem;
+  text-align: start;
+}
+.settings .danger {
+  color: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  .settings .danger {
+    color: #ff8a80;
+  }
+}
