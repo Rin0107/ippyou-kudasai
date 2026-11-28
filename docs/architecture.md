@@ -37,6 +37,8 @@
 | GET | `/api/profile` | なければ作る → `{agreedVersion, termsVersion}` |
 | POST | `/api/agree` | `{version}` (今の版だけ。違えば 400) → `{ok: true}` |
 | POST | `/api/questions` | `{body, a, b, hours(1・6・24)}` → 201 `{id}` (検査の順は下) |
+| GET | `/api/deck` | 答えるのカード (ほかの人の締め切り前の二択 20 件まで) → `{questions: [{id, body, a, b, closesAt, createdAt}]}`。同意していなければ 403 |
+| POST | `/api/questions/:id/vote` | `{choice: "a" \| "b"}` → 今の票の数 `{a, b}`。ひとり 1 票 (2 回目は 409)。自分の・ない・締め切りずみは 404。1 時間に 300 票まで (429)。同意していなければ 403 |
 | GET/POST | `/api/clothes` | 一覧 (写真なし) / `{kind, warmth, label, photo(base64)}` |
 | GET | `/api/clothes/:id/photo` | 写真 (本人だけ、no-store) |
 | PATCH/DELETE | `/api/clothes/:id` | `{kind?, warmth?, label?}` / 消す |
@@ -56,10 +58,16 @@ POST /api/questions の検査の順 (最初に当たったもので返す):
 9. 1 時間に 10 件 (`actions` の `ask`) → 429 `少し待ってください`
 10. `recordAction` → `addQuestion` (締め切り = 今 + hours 時間) → 201 `{id}`
 
+答えるの順番 (`Store.deck`):
+- 出るのは、ほかの人の・締め切り前の・隠されていない二択で、自分がまだ票を入れていない・通報していないもの
+- 票を返した人の二択が先 (聞いた人が直近 24 時間に入れた票の数が多い順)。同じなら聞いた順 (古いほうが先)、そのあと ID
+- 票を入れた二択は次の deck に出ない。答えに利用者 ID・誰がどちらに入れたかは出さない (持ち主の許可 2026-11-28: 締め切り前の二択と票の数は、ログインした誰でも読める)
+
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
 ## 仕様との対応
 - `spec/Access.tla` の `OwnerOnly` — `tests/unit/db.test.ts`・`worker.test.ts` の `Spec_OwnerOnly`
+- `spec/Access.tla` の `VoteOwnerOnly` (票を読めるのは入れた本人だけ。締め切り前の二択は `ReadOpen` で誰でも読める) — `worker.test.ts` の `Spec_VoteOwnerOnly`
 - `spec/Access.tla` の `NoExpiredAccess` — `tests/unit/db.test.ts` の `Spec_NoExpiredAccess`
 - `spec/recommend.smt2` — `tests/unit/recommend.test.ts` の PBT (寒いほど下がらない)
 
