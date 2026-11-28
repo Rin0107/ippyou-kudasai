@@ -113,3 +113,43 @@ main {
   font-weight: bold;
   margin-inline-end: 0.5rem;
 }
+/* 結果のシート: 画面の下から出る。上の角を丸め、下は safe-area (ホームバー) の分だけ余白を足す */
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  max-height: 85dvh;
+  overflow-y: auto;
+  background: Canvas;
+  color: CanvasText;
+  border-top: 1px solid GrayText;
+  border-radius: 1rem 1rem 0 0;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.75rem;
+  z-index: 1;
+}
+.sheet h2 {
+  margin: 0;
+}
+.sheet .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sheet .row button {
+  grid-column: 1 / -1;
+  min-height: 3rem;
+}
+.sheet .label {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.sheet .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.sheet .actions button {
+  min-height: 3rem;
+}
