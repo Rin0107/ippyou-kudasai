@@ -1,6 +1,7 @@
 // 本体の画面: 下のタブ (答える・聞く・マイページ) で 1 つだけを出す。中身は後の task。
 import { useState } from "react";
 import { AskForm } from "./AskForm";
+import { Deck } from "./Deck";
 
 const TABS = ["答える", "聞く", "マイページ"] as const;
 type Tab = (typeof TABS)[number];
@@ -10,7 +11,10 @@ export function Home() {
   return (
     <main>
       <h1>{"ippyou-kudasai"}</h1>
-      <section aria-label={tab}>{tab === "聞く" && <AskForm onAsked={() => setTab("マイページ")} />}</section>
+      <section aria-label={tab}>
+        {tab === "答える" && <Deck />}
+        {tab === "聞く" && <AskForm onAsked={() => setTab("マイページ")} />}
+      </section>
       <nav aria-label="画面" className="tabs">
         {TABS.map((t) => (
           <button
