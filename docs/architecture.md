@@ -7,6 +7,7 @@
 - **コーデ** (outfit): ある日に着た服の組と、その日の最高/最低気温・湿度・降水量
 - **おすすめ**: 今日の天気から要る暖かさの合計を決め、手持ちの服から一番近い組を選ぶ (`src/recommend.ts`)
 - **似た日**: 平均気温 ±2℃・湿度 ±15% の過去のコーデ
+- **同意** (agree): 規約とポリシーの今の版 (`src/terms.ts` の `TERMS_VERSION`) に同意したこと。初めて使うときに 1 回だけ。版を上げたらもう一度。プロフィール (`profiles`) には同意した版だけを持ち、名前は持たない
 
 ## 層と依存の向き
 - Worker (`src/worker/`)
@@ -33,6 +34,8 @@
 | POST | `/api/auth/logout` | Cookie を消す |
 | GET | `/api/me` | `{signedIn: true}` か 401 |
 | DELETE | `/api/account` | アカウントと全データを消す |
+| GET | `/api/profile` | なければ作る → `{agreedVersion, termsVersion}` |
+| POST | `/api/agree` | `{version}` (今の版だけ。違えば 400) → `{ok: true}` |
 | GET/POST | `/api/clothes` | 一覧 (写真なし) / `{kind, warmth, label, photo(base64)}` |
 | GET | `/api/clothes/:id/photo` | 写真 (本人だけ、no-store) |
 | PATCH/DELETE | `/api/clothes/:id` | `{kind?, warmth?, label?}` / 消す |
