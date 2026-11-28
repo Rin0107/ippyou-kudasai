@@ -1,8 +1,10 @@
 // マイページ: 票を入れた二択 (自分の票・自分が入れた方の割合・どちらにしたか) と、自分が聞いたことの一覧。
 // 聞いたことは問い・人数・残り時間と、票が多かった方の選択肢をそのまま色付きで
 // (A は .choice-a、B は .choice-b。色の帯や棒は置かない)。
+// 下に設定 (パスキー・規約・ポリシー・お問い合わせ・ログアウト・アカウントを削除)。言葉は決まった名前だけ。
 import { useEffect, useState } from "react";
 import { api, ApiError, type Choice, type MyQuestion, type VotedQuestion } from "./client";
+import { LegalDialog, type LegalKind } from "./Legal";
 import { ResultSheet } from "./ResultSheet";
 
 const MINUTE = 60_000;
@@ -52,13 +54,64 @@ function Voted({ q }: { q: VotedQuestion }) {
   );
 }
 
+/** お問い合わせ: 送る欄はまだ置かない (問い合わせの置き場は持ち主の許可が要る)。 */
+function ContactDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="dialog" role="dialog" aria-modal="true" aria-label="お問い合わせ">
+      <div className="dialog-body">
+        <h2>{"お問い合わせ"}</h2>
+        <span>{"準備中です"}</span>
+        <button type="button" onClick={onClose} autoFocus>
+          {"閉じる"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Settings({ onSignedOut }: { onSignedOut: () => void }) {
+  const [open, setOpen] = useState<LegalKind | "contact" | null>(null);
+  const [error, setError] = useState("");
+  const run = (f: () => Promise<unknown>) => {
+    setError("");
+    f().then(onSignedOut, (e: unknown) => setError(e instanceof ApiError ? e.message : "できませんでした"));
+  };
+  const remove = () => {
+    if (confirm("アカウントと、聞いた二択・入れた票を全部消しますか?")) run(api.deleteAccount);
+  };
+  return (
+    <div aria-label="設定" className="settings">
+      <h2>{"設定"}</h2>
+      <span className="passkey">{"パスキーでログイン中"}</span>
+      <button type="button" onClick={() => setOpen("terms")}>
+        {"利用規約"}
+      </button>
+      <button type="button" onClick={() => setOpen("privacy")}>
+        {"プライバシーポリシー"}
+      </button>
+      <button type="button" onClick={() => setOpen("contact")}>
+        {"お問い合わせ"}
+      </button>
+      <button type="button" onClick={() => run(api.logout)}>
+        {"ログアウト"}
+      </button>
+      <button type="button" className="danger" onClick={remove}>
+        {"アカウントを削除"}
+      </button>
+      {error && <span role="alert">{error}</span>}
+      {open === "contact" && <ContactDialog onClose={() => setOpen(null)} />}
+      {(open === "terms" || open === "privacy") && <LegalDialog kind={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
 interface Loaded {
   questions: MyQuestion[];
   voted: VotedQuestion[];
   now: number;
 }
 
-export function MyPage() {
+export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
   // 読めた時刻 (now) も一緒に持つ。残り時間はその時刻から数える (描くたびに時計を読まない)
   const [mine, setMine] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +125,22 @@ export function MyPage() {
     );
   }, []);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (mine === null) return <p>{"読み込み中…"}</p>;
+  // 設定は一覧が読めなくても出す (ログアウト・削除はいつでもできる)
+  const settings = <Settings onSignedOut={onSignedOut} />;
+  if (error)
+    return (
+      <>
+        <p role="alert">{error}</p>
+        {settings}
+      </>
+    );
+  if (mine === null)
+    return (
+      <>
+        <p>{"読み込み中…"}</p>
+        {settings}
+      </>
+    );
   const opened = mine.questions.find((q) => q.id === openId);
   const change = (f: (qs: MyQuestion[]) => MyQuestion[]) =>
     setMine((m) => (m ? { ...m, questions: f(m.questions) } : m));
@@ -116,6 +183,7 @@ export function MyPage() {
           onDeleted={() => deleted(opened.id)}
         />
       )}
+      {settings}
     </>
   );
 }

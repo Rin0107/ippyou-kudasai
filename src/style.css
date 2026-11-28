@@ -163,3 +163,29 @@ main {
 .sheet .actions button {
   min-height: 3rem;
 }
+/* 設定: マイページの下。言葉だけの行を縦に並べる (補足の説明文なし)。下のタブに隠れないよう、下に余白 */
+.settings {
+  display: grid;
+  gap: 0.5rem;
+  margin: 2rem 0 calc(4rem + env(safe-area-inset-bottom));
+}
+.settings h2 {
+  margin: 0;
+}
+.settings .passkey {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+}
+.settings button {
+  min-height: 3rem;
+  text-align: start;
+}
+.settings .danger {
+  color: #c62828;
+}
+@media (prefers-color-scheme: dark) {
+  .settings .danger {
+    color: #ff8a80;
+  }
+}

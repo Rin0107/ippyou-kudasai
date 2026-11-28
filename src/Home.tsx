@@ -7,7 +7,7 @@ import { MyPage } from "./MyPage";
 const TABS = ["答える", "聞く", "マイページ"] as const;
 type Tab = (typeof TABS)[number];
 
-export function Home() {
+export function Home({ onSignedOut }: { onSignedOut: () => void }) {
   const [tab, setTab] = useState<Tab>("答える");
   return (
     <main>
@@ -15,7 +15,7 @@ export function Home() {
       <section aria-label={tab}>
         {tab === "答える" && <Deck />}
         {tab === "聞く" && <AskForm onAsked={() => setTab("マイページ")} />}
-        {tab === "マイページ" && <MyPage />}
+        {tab === "マイページ" && <MyPage onSignedOut={onSignedOut} />}
       </section>
       <nav aria-label="画面" className="tabs">
         {TABS.map((t) => (

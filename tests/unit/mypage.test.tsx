@@ -6,7 +6,7 @@ const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
 vi.mock("../../src/passkey", () => pk);
 
 import { remaining, share } from "../../src/MyPage";
-import { HOUR, NOW, render, section, setup, tab, teardown, type World } from "./plan/app-harness";
+import { button, click, dialog, HOUR, NOW, render, section, setup, tab, teardown, type World } from "./plan/app-harness";
 
 let w: World;
 beforeEach(() => {
@@ -68,7 +68,32 @@ test("票を入れた二択がなくても、見出しと聞いたことは出�
   expect([...page.querySelectorAll("h2")].map((h) => h.textContent)).toEqual([
     "票を入れた二択",
     "聞いたこと",
+    "設定",
   ]);
   expect(page.querySelectorAll('ul[aria-label="票を入れた二択"] li')).toHaveLength(0);
   expect(page.querySelectorAll('ul[aria-label="聞いたこと"] li')).toHaveLength(3);
+});
+
+test("設定: ログアウトに失敗したらサーバーの文を出し、マイページのまま", async () => {
+  w.routes["auth/logout"] = () => [500, { error: "いまはできません" }];
+  const el = await render();
+  await tab(el, "マイページ");
+  const s = section(el, "マイページ")?.querySelector('[aria-label="設定"]') as HTMLElement;
+  await click(button(s, "ログアウト"));
+  expect(s.querySelector('[role="alert"]')?.textContent).toBe("いまはできません");
+  expect(section(el, "マイページ")).not.toBeNull();
+});
+
+test("設定: 通信そのものが失敗したら「できませんでした」。お問い合わせは閉じられる", async () => {
+  w.routes.account = () => {
+    throw new TypeError("network");
+  };
+  const el = await render();
+  await tab(el, "マイページ");
+  const s = section(el, "マイページ")?.querySelector('[aria-label="設定"]') as HTMLElement;
+  await click(button(s, "アカウントを削除"));
+  expect(s.querySelector('[role="alert"]')?.textContent).toBe("できませんでした");
+  await click(button(s, "お問い合わせ"));
+  await click(button(dialog("お問い合わせ") as Element, "閉じる"));
+  expect(dialog("お問い合わせ")).toBeNull();
 });

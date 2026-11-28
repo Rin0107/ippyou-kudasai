@@ -39,7 +39,7 @@ export function App() {
       </main>
     );
   if (screen === "out") return <Welcome onIn={signedIn} />;
-  if (screen === "home") return <Home />;
+  if (screen === "home") return <Home onSignedOut={() => setScreen("out")} />;
   return <Agree termsVersion={screen.agree} onAgreed={() => setScreen("home")} />;
 }
 
