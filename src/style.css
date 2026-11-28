@@ -1,9 +1,14 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
+  /* 色 (docs/design-system.md の「色」) */
+  --color-bg: #fff8f0;
+  --color-text: #1f1f1f;
 }
 body {
   margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 main {
   max-width: 40rem;
@@ -31,6 +36,8 @@ main {
   grid-template-columns: repeat(3, 1fr);
   background: Canvas;
   border-top: 1px solid GrayText;
+  /* 端末の切り欠き (ホームバー) の分だけ上げる */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs button {
   min-height: 3rem;
