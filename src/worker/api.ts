@@ -2,6 +2,8 @@
 // 決まり: D1 には直接触れない (src/worker/db.ts の Store だけを使う。scripts/db-guard.mjs)。入力は全部 zod で検査し、大きさの上限をかける。
 // 利用者 ID は index.ts がセッションから決めて渡す。クライアントから受け取らない。
 import { z } from "zod";
+import { findPersonalInfo } from "../pii";
+import { TERMS_VERSION } from "../terms";
 import { LIMITS, type Store } from "./db";
 import { checkPhoto } from "./photo";
 import { randomId } from "./session";
@@ -87,9 +89,81 @@ type Handler = (c: Ctx) => Promise<Response>;
 
 export const DEFAULT_OUTFITS = 60;
 
+const AgreeInput = z.object({ version: z.literal(TERMS_VERSION) });
+
+export const MAX_BODY_CHARS = 30;
+export const MAX_CHOICE_CHARS = 15;
+export const MAX_OPEN = 5;
+/** 同じ人が 1 時間に投げられる二択の数 */
+export const MAX_ASKS_PER_HOUR = 10;
+const HOUR_MS = 3_600_000;
+
+const Ask = z.object({
+  body: z.string().max(200),
+  a: z.string().max(100),
+  b: z.string().max(100),
+  hours: z.union([z.literal(1), z.literal(6), z.literal(24)]),
+});
+
+/** 字数 (サロゲートペアも 1 字) */
+const chars = (s: string) => [...s].length;
+
+/** 改行など制御文字 (U+0000〜U+001F・U+007F) があるか */
+function hasControl(s: string): boolean {
+  for (const ch of s) {
+    const code = ch.codePointAt(0) as number;
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/** 今の版の規約に同意しているか (同意が要る機能の前に確かめる)。 */
+export async function agreed(c: Ctx): Promise<boolean> {
+  const p = await c.store.getProfile(c.userId);
+  return p?.agreedVersion === TERMS_VERSION;
+}
+
 /** 機能はここに足す。ハンドラーは Store の関数を呼ぶだけ (利用者 ID は c.userId)。 */
 export const ROUTES = new Map<string, Handler>(
   Object.entries({
+    "GET profile": async (c) => {
+      const p = await c.store.ensureProfile(c.userId, c.now);
+      return json({ agreedVersion: p.agreedVersion, termsVersion: TERMS_VERSION });
+    },
+    "POST agree": async (c) => {
+      const p = AgreeInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("版が違う");
+      await c.store.ensureProfile(c.userId, c.now);
+      await c.store.agree(c.userId, p.data.version);
+      return json({ ok: true });
+    },
+    "POST questions": async (c) => {
+      const p = Ask.safeParse(await readJson(c.req));
+      if (!p.success) return bad("形が違う");
+      if (!(await agreed(c))) return json({ error: "規約に同意していない" }, 403);
+      const body = p.data.body.trim();
+      const a = p.data.a.trim();
+      const b = p.data.b.trim();
+      if (body === "" || a === "" || b === "") return bad("形が違う");
+      if (chars(body) > MAX_BODY_CHARS) return bad(`問いは ${MAX_BODY_CHARS} 字まで`);
+      if (chars(a) > MAX_CHOICE_CHARS || chars(b) > MAX_CHOICE_CHARS)
+        return bad(`選択肢は ${MAX_CHOICE_CHARS} 字まで`);
+      if (a === b) return bad("A と B が同じ");
+      if ([body, a, b].some(hasControl)) return bad("改行は使えません");
+      for (const text of [body, a, b]) {
+        const kind = findPersonalInfo(text);
+        if (kind !== null) return bad(`個人が分かることは書けません (${kind})`);
+      }
+      if ((await c.store.countOpen(c.userId, c.now)) >= MAX_OPEN)
+        return bad(`聞いている二択は ${MAX_OPEN} つまで`);
+      if ((await c.store.countActions(c.userId, "ask", c.now - HOUR_MS)) >= MAX_ASKS_PER_HOUR)
+        return json({ error: "少し待ってください" }, 429);
+      await c.store.recordAction(c.userId, "ask", c.now);
+      const id = randomId(16);
+      const closesAt = c.now + p.data.hours * HOUR_MS;
+      await c.store.addQuestion(c.userId, { id, body, a, b, closesAt }, c.now);
+      return json({ id }, 201);
+    },
     "GET clothes": async (c) => json({ clothes: await c.store.listClothes(c.userId) }),
     "POST clothes": async (c) => {
       const p = NewClothingInput.safeParse(await readJson(c.req));
