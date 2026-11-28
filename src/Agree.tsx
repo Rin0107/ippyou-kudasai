@@ -7,9 +7,15 @@ export function Agree({ termsVersion, onAgreed }: { termsVersion: number; onAgre
   const [checked, setChecked] = useState(false);
   const [legal, setLegal] = useState<LegalKind | null>(null);
   const [error, setError] = useState("");
+  // 送っているあいだは押せない (同意を何度も送らない)
+  const [sending, setSending] = useState(false);
   const agree = () => {
     setError("");
-    api.agree(termsVersion).then(onAgreed, () => setError("同意を送れませんでした。もう一度押してください"));
+    setSending(true);
+    api.agree(termsVersion).then(onAgreed, () => {
+      setSending(false);
+      setError("同意を送れませんでした。もう一度押してください");
+    });
   };
   return (
     <main aria-label="同意">
@@ -25,7 +31,7 @@ export function Agree({ termsVersion, onAgreed }: { termsVersion: number; onAgre
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{" "}
         利用規約とプライバシーポリシーに同意する
       </label>
-      <button type="button" disabled={!checked} onClick={agree}>
+      <button type="button" disabled={!checked || sending} onClick={agree}>
         同意してはじめる
       </button>
       {error && <p role="alert">{error}</p>}

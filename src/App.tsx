@@ -1,7 +1,7 @@
 // 画面の入口: ログインの前 (Welcome)・同意 (Agree)・本体 (Home) を切り替える。
 import { useCallback, useEffect, useState } from "react";
 import { Agree } from "./Agree";
-import { api } from "./client";
+import { api, ApiError } from "./client";
 import { Home } from "./Home";
 import { LegalDialog, type LegalKind } from "./Legal";
 import { login, register } from "./passkey";
@@ -10,21 +10,34 @@ function message(e: unknown): string {
   return e instanceof Error ? e.message : "失敗した";
 }
 
-type Screen = "loading" | "out" | { agree: number } | "home";
+type Screen = "loading" | "out" | { agree: number } | "home" | { failed: string };
 
 export function App() {
   const [screen, setScreen] = useState<Screen>("loading");
-  // ログインしたら同意した版を読む。今の版より古ければ同意の画面
+  // ログインしたら同意した版を読む。今の版より古ければ同意の画面。
+  // ログインが切れていれば (401) はじめの画面、それ以外の失敗は理由を出して止まる
   const signedIn = useCallback(() => {
     api.profile().then(
       (p) => setScreen(p.agreedVersion < p.termsVersion ? { agree: p.termsVersion } : "home"),
-      () => setScreen("out"),
+      (e: unknown) =>
+        setScreen(
+          e instanceof ApiError && e.status === 401
+            ? "out"
+            : { failed: "読み込めませんでした。通信を確かめて、ページを読み込み直してください" },
+        ),
     );
   }, []);
   useEffect(() => {
     api.me().then(signedIn, () => setScreen("out"));
   }, [signedIn]);
   if (screen === "loading") return <main aria-busy="true" />;
+  if (typeof screen === "object" && "failed" in screen)
+    return (
+      <main>
+        <h1>{"ippyou-kudasai"}</h1>
+        <p role="alert">{screen.failed}</p>
+      </main>
+    );
   if (screen === "out") return <Welcome onIn={signedIn} />;
   if (screen === "home") return <Home />;
   return <Agree termsVersion={screen.agree} onAgreed={() => setScreen("home")} />;
