@@ -10,3 +10,106 @@ main {
   margin: 0 auto;
   padding: 1rem;
 }
+/* ダイアログ: 全画面の上に重ね、本文は 36em までの行で、長ければスクロールする */
+.dialog {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: Canvas;
+  color: CanvasText;
+  padding: 1rem;
+}
+.dialog-body {
+  max-width: 36em;
+  margin: 0 auto;
+}
+/* 下のタブ: 画面の下に固定し、3 つを同じ幅に */
+.tabs {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: Canvas;
+  border-top: 1px solid GrayText;
+}
+.tabs button {
+  min-height: 3rem;
+}
+.tabs button[aria-current="page"] {
+  font-weight: bold;
+}
+* {
+  box-sizing: border-box;
+}
+/* 聞くの画面: 入力欄は画面の幅に収める (360px でもはみ出さない) */
+.ask {
+  display: grid;
+  gap: 0.75rem;
+}
+.ask input {
+  width: 100%;
+  min-width: 0;
+}
+.ask fieldset input {
+  width: auto;
+}
+/* 答えるの画面: 1 画面に 1 枚。上にスワイプで次のカードに 1 枚ずつ止まる。
+   高さは画面から 見出し・余白・下のタブ (3rem) の分を引いたもの */
+.deck {
+  height: calc(100dvh - 9rem);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+.card {
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.card .option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card .option button {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+}
+.card .ago {
+  color: GrayText;
+}
+/* A と B の色: 選択肢の文字の色だけ (色の帯・棒は置かない)。A は朱、B は青緑 */
+.choice-a {
+  color: #e4572e;
+}
+.choice-b {
+  color: #139a8f;
+}
+/* マイページの聞いたこと: 1 行に 1 つ。問い・人数と残り時間・多かった方 */
+.asked {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.asked button {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+  text-align: start;
+  padding: 0.75rem;
+}
+.asked .meta,
+.asked .none {
+  color: GrayText;
+}
+.asked .lead {
+  font-weight: bold;
+  margin-inline-end: 0.5rem;
+}
