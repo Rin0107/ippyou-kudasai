@@ -53,6 +53,13 @@ export const MAX_OPEN = 5;
 export const MAX_ASKS_PER_HOUR = 10;
 const HOUR_MS = 3_600_000;
 
+/** 一度に返す、答えるのカードの数 */
+export const DECK_SIZE = 20;
+/** 同じ人が 1 時間に入れられる票の数 */
+export const MAX_VOTES_PER_HOUR = 300;
+
+const VoteInput = z.object({ choice: z.enum(["a", "b"]) });
+
 const Ask = z.object({
   body: z.string().max(200),
   a: z.string().max(100),
@@ -118,6 +125,22 @@ export const ROUTES = new Map<string, Handler>(
       const closesAt = c.now + p.data.hours * HOUR_MS;
       await c.store.addQuestion(c.userId, { id, body, a, b, closesAt }, c.now);
       return json({ id }, 201);
+    },
+    "GET deck": async (c) => {
+      if (!(await agreed(c))) return json({ error: "規約に同意していない" }, 403);
+      return json({ questions: await c.store.deck(c.userId, c.now, DECK_SIZE) });
+    },
+    "POST questions/:id/vote": async (c) => {
+      const p = VoteInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("形が違う");
+      if (!(await agreed(c))) return json({ error: "規約に同意していない" }, 403);
+      if ((await c.store.countActions(c.userId, "vote", c.now - HOUR_MS)) >= MAX_VOTES_PER_HOUR)
+        return json({ error: "少し待ってください" }, 429);
+      const r = await c.store.vote(c.userId, c.id, p.data.choice, c.now);
+      if (r === "missing") return notFound();
+      if (r === "dup") return json({ error: "もう票を入れました" }, 409);
+      await c.store.recordAction(c.userId, "vote", c.now);
+      return json(await c.store.tally(c.id));
     },
   } satisfies Record<string, Handler>),
 );

@@ -11,6 +11,7 @@ vi.mock("@simplewebauthn/server", () => sw);
 
 import { TERMS_VERSION } from "../../src/terms";
 import { MAX_BODY_BYTES, readJson } from "../../src/worker/api";
+import { Store } from "../../src/worker/db";
 import worker, { route, type Env } from "../../src/worker/index";
 import { fakeEnv } from "./fake-d1";
 
@@ -230,6 +231,70 @@ describe("利用者の API", () => {
       ["POST", "/api/me"],
     ] as const) {
       expect((await call(m, p, { cookie })).res.status, `${m} ${p}`).toBe(404);
+    }
+  });
+});
+
+describe("二択と票", () => {
+  const T = Date.now(); // signUp のセッションは今の時刻で作られる
+  const at = async (method: string, path: string, opts: Parameters<typeof req>[2] = {}) => {
+    const res = await route(req(method, path, opts), env, T);
+    return { status: res.status, text: await res.text() };
+  };
+  const userIds = () => (d1.rows("SELECT id FROM users") as { id: string }[]).map((u) => u.id);
+
+  /** 登録して同意した Cookie と、その利用者 ID */
+  async function member(): Promise<{ cookie: string; id: string }> {
+    const before = new Set(userIds());
+    const cookie = await signUp();
+    const id = userIds().find((u) => !before.has(u)) as string;
+    const p = JSON.parse((await at("GET", "/api/profile", { cookie })).text) as { termsVersion: string };
+    await at("POST", "/api/agree", { cookie, body: { version: p.termsVersion } });
+    return { cookie, id };
+  }
+
+  test("Spec_VoteOwnerOnly: deck・mine・voted のどの答えにも、ほかの人の票の choice と利用者 ID が出ない", async () => {
+    const users = [await member(), await member(), await member()];
+    const qs: string[] = [];
+    for (const [i, u] of users.entries()) {
+      const r = await at("POST", "/api/questions", {
+        cookie: u.cookie,
+        body: { body: `問い${i}`, a: "右", b: "左", hours: 1 },
+      });
+      qs.push((JSON.parse(r.text) as { id: string }).id);
+    }
+    const others = (me: string) => users.filter((u) => u.id !== me).map((u) => u.id);
+    const decks = [];
+    for (const u of users) decks.push({ u, text: (await at("GET", "/api/deck", { cookie: u.cookie })).text });
+    // 3 人がそれぞれ、ほかの 2 人の二択に入れる (1 人めは a、ほかは b)
+    for (const [i, u] of users.entries())
+      for (const [j, q] of qs.entries())
+        if (i !== j)
+          expect(
+            (
+              await at("POST", `/api/questions/${q}/vote`, {
+                cookie: u.cookie,
+                body: { choice: i === 0 ? "a" : "b" },
+              })
+            ).status,
+          ).toBe(200);
+    for (const u of users) decks.push({ u, text: (await at("GET", "/api/deck", { cookie: u.cookie })).text });
+    const store = new Store(env);
+    for (const u of users) {
+      const mine = await store.mine(u.id, T);
+      const voted = await store.voted(u.id, T);
+      expect(mine).toHaveLength(1);
+      expect(Object.keys(mine[0] as object).sort()).toEqual(
+        ["a", "b", "body", "closesAt", "decided", "id", "votesA", "votesB"].sort(),
+      );
+      // 自分の票だけ (mine) が付く
+      expect(voted.map((v) => v.mine)).toEqual([u === users[0] ? "a" : "b", u === users[0] ? "a" : "b"]);
+      for (const text of [JSON.stringify(mine), JSON.stringify(voted)])
+        for (const o of [...others(u.id), u.id]) expect(text).not.toContain(o);
+    }
+    for (const { u, text } of decks) {
+      for (const o of [...others(u.id), u.id]) expect(text).not.toContain(o);
+      expect(text).not.toMatch(/choice|votes|user/i);
     }
   });
 });
