@@ -11,7 +11,7 @@ export function Home({ onSignedOut }: { onSignedOut: () => void }) {
   const [tab, setTab] = useState<Tab>("答える");
   return (
     <main>
-      <h1>{"ippyou-kudasai"}</h1>
+      <h1>一票ください</h1>
       <section aria-label={tab}>
         {tab === "答える" && <Deck />}
         {tab === "聞く" && <AskForm onAsked={() => setTab("マイページ")} />}

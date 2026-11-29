@@ -34,7 +34,7 @@ export function App() {
   if (typeof screen === "object" && "failed" in screen)
     return (
       <main>
-        <h1>{"ippyou-kudasai"}</h1>
+        <h1>一票ください</h1>
         <p role="alert">{screen.failed}</p>
       </main>
     );
@@ -52,9 +52,8 @@ function Welcome({ onIn }: { onIn: () => void }) {
   };
   return (
     <main>
-      <h1>{"ippyou-kudasai"}</h1>
-      {/* prettier-ignore */}
-      <p data-testid="goal">{"規約に同意してパスキーで始め、迷った二択を 10 秒で投げられる。ほかの人の二択に 1 枚ずつスワイプで票を返すと自分の二択が先に回り、票の割合を見て「こっちにした」で締められる"}</p>
+      <h1>一票ください</h1>
+      <p className="lead">迷った二択に、知らない誰かが数分で票をくれる</p>
       <p>ログインはパスキーだけ。パスワードもメールアドレスも要りません。</p>
       {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
       <button type="button" onClick={run(() => register("ippyou-kudasai"))}>

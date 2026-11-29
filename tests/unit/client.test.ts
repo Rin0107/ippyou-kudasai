@@ -59,49 +59,15 @@ describe("call", () => {
 
 describe("api", () => {
   test("それぞれの道と方法", async () => {
-    const outfit = {
-      id: "o",
-      wornOn: "2026-11-15",
-      tempMax: 1,
-      tempMin: 0,
-      humidity: 1,
-      precip: 0,
-      itemIds: ["a"],
-    };
-    const f = stubFetch(
-      [200, { signedIn: true }],
-      [200, { ok: true }],
-      [200, { ok: true }],
-      [200, { clothes: [{ id: "a", kind: "top", warmth: 1, label: "", createdAt: 1 }] }],
-      [201, { id: "a" }],
-      [200, { ok: true }],
-      [200, { outfits: [outfit] }],
-      [201, { id: "o" }],
-    );
+    const f = stubFetch([200, { signedIn: true }], [200, { ok: true }], [200, { ok: true }]);
     expect(await api.me()).toEqual({ signedIn: true });
     await api.logout();
     await api.deleteAccount();
-    expect((await api.clothes())[0]?.id).toBe("a");
-    expect(await api.addClothing({ kind: "top", warmth: 1, label: "", photo: "AA==" })).toEqual({ id: "a" });
-    await api.deleteClothing("a/b");
-    expect(await api.outfits()).toEqual([outfit]);
-    const rest = { wornOn: outfit.wornOn, tempMax: 1, tempMin: 0, humidity: 1, precip: 0, itemIds: ["a"] };
-    await api.addOutfit(rest);
     expect(
       f.mock.calls.map(
         (c) => `${(c as unknown as [string, { method: string }])[1].method} ${(c as unknown[])[0]}`,
       ),
-    ).toEqual([
-      "GET /api/me",
-      "POST /api/auth/logout",
-      "DELETE /api/account",
-      "GET /api/clothes",
-      "POST /api/clothes",
-      "DELETE /api/clothes/a%2Fb",
-      "GET /api/outfits",
-      "POST /api/outfits",
-    ]);
-    expect(api.photoUrl("a b")).toBe("/api/clothes/a%20b/photo");
+    ).toEqual(["GET /api/me", "POST /api/auth/logout", "DELETE /api/account"]);
   });
 });
 
