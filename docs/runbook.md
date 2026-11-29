@@ -23,6 +23,7 @@
 ## 戻し方
 
 - 壊れた版を出したとき: 直す PR を出して `wk merge` → `wk deploy`。前の版に戻すなら revert の PR
+- 通報 3 件で自動で非表示 (`questions.hidden = 1`。通報した人の deck からはすぐ消える。誰が通報したかは出さない)。持ち主が D1 で確かめ (`reports` の件数)、荒らしでなければ `UPDATE questions SET hidden = 0 WHERE id = ?` で戻す
 - migrations は足すだけ (消す・名前を変えるものは書かない)。戻すときも新しい migration で
 - 利用者のデータを消してしまったときに戻す手段は持たない (バックアップに個人のデータを置かない)。だから消す処理は db.ts の決まった関数だけ
 
