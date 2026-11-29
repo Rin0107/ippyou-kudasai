@@ -226,3 +226,7 @@ main {
     color: #ff8a80;
   }
 }
+
+.lead {
+  color: GrayText;
+}
