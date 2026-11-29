@@ -45,14 +45,38 @@ export function AskForm({ onAsked }: { onAsked: () => void }) {
 
   return (
     <form className="ask" onSubmit={(e) => void submit(e)}>
+      <label htmlFor="ask-body">迷っていること</label>
       <input
+        id="ask-body"
         aria-label="迷っていること"
+        placeholder="黒のコートか、紺のコートか"
         maxLength={30}
         value={body}
         onChange={(e) => setBody(e.target.value)}
       />
-      <input aria-label="A" maxLength={15} value={a} onChange={(e) => setA(e.target.value)} />
-      <input aria-label="B" maxLength={15} value={b} onChange={(e) => setB(e.target.value)} />
+      <span className="count">あと {30 - [...body].length} 字</span>
+      <label htmlFor="ask-a" className="choice-a">
+        A
+      </label>
+      <input
+        id="ask-a"
+        aria-label="A"
+        placeholder="黒"
+        maxLength={15}
+        value={a}
+        onChange={(e) => setA(e.target.value)}
+      />
+      <label htmlFor="ask-b" className="choice-b">
+        B
+      </label>
+      <input
+        id="ask-b"
+        aria-label="B"
+        placeholder="紺"
+        maxLength={15}
+        value={b}
+        onChange={(e) => setB(e.target.value)}
+      />
       <fieldset aria-label="時間">
         {HOURS.map((h) => (
           <label key={h}>

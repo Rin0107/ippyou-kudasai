@@ -60,6 +60,13 @@ main {
 .ask fieldset input {
   width: auto;
 }
+.ask label {
+  font-weight: bold;
+}
+.ask .count {
+  color: GrayText;
+  font-size: 0.875rem;
+}
 /* 答えるの画面: 1 画面に 1 枚。上にスワイプで次のカードに 1 枚ずつ止まる。
    高さは画面から 見出し・余白・下のタブ (3rem) の分を引いたもの */
 .deck {
