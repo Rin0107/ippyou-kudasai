@@ -33,26 +33,6 @@ export async function call<T>(
   return schema.parse(body);
 }
 
-export const ClothingSchema = z.object({
-  id: z.string(),
-  kind: z.string(),
-  warmth: z.number(),
-  label: z.string(),
-  createdAt: z.number(),
-});
-export type Clothing = z.infer<typeof ClothingSchema>;
-
-export const OutfitSchema = z.object({
-  id: z.string(),
-  wornOn: z.string(),
-  tempMax: z.number(),
-  tempMin: z.number(),
-  humidity: z.number(),
-  precip: z.number(),
-  itemIds: z.array(z.string()),
-});
-export type Outfit = z.infer<typeof OutfitSchema>;
-
 const Choice = z.enum(["a", "b"]);
 export type Choice = z.infer<typeof Choice>;
 
@@ -94,12 +74,6 @@ export const api = {
   me: () => call("me", z.object({ signedIn: z.literal(true) })),
   logout: () => call("auth/logout", Ok, { method: "POST" }),
   deleteAccount: () => call("account", Ok, { method: "DELETE" }),
-  clothes: async () => (await call("clothes", z.object({ clothes: z.array(ClothingSchema) }))).clothes,
-  addClothing: (c: { kind: string; warmth: number; label: string; photo: string }) =>
-    call("clothes", Created, { method: "POST", body: c }),
-  deleteClothing: (id: string) => call(`clothes/${encodeURIComponent(id)}`, Ok, { method: "DELETE" }),
-  outfits: async () => (await call("outfits", z.object({ outfits: z.array(OutfitSchema) }))).outfits,
-  addOutfit: (o: Omit<Outfit, "id">) => call("outfits", Created, { method: "POST", body: o }),
   profile: () => call("profile", ProfileSchema),
   agree: (version: number) => call("agree", Ok, { method: "POST", body: { version } }),
   ask: (q: { body: string; a: string; b: string; hours: 1 | 6 | 24 }) =>
@@ -113,5 +87,4 @@ export const api = {
     call(`questions/${encodeURIComponent(id)}/decide`, Ok, { method: "POST", body: { choice } }),
   deleteQuestion: (id: string) => call(`questions/${encodeURIComponent(id)}`, Ok, { method: "DELETE" }),
   report: (id: string) => call(`questions/${encodeURIComponent(id)}/report`, Ok, { method: "POST" }),
-  photoUrl: (id: string) => `/api/clothes/${encodeURIComponent(id)}/photo`,
 };
