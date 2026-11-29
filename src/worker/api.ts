@@ -59,6 +59,7 @@ export const DECK_SIZE = 20;
 export const MAX_VOTES_PER_HOUR = 300;
 
 const VoteInput = z.object({ choice: z.enum(["a", "b"]) });
+const DecideInput = z.object({ choice: z.enum(["a", "b"]) });
 
 const Ask = z.object({
   body: z.string().max(200),
@@ -142,6 +143,18 @@ export const ROUTES = new Map<string, Handler>(
       await c.store.recordAction(c.userId, "vote", c.now);
       return json(await c.store.tally(c.id));
     },
+    "GET mine": async (c) => json({ questions: await c.store.mine(c.userId, c.now) }),
+    "GET voted": async (c) => json({ questions: await c.store.voted(c.userId, c.now) }),
+    "POST questions/:id/decide": async (c) => {
+      const p = DecideInput.safeParse(await readJson(c.req));
+      if (!p.success) return bad("形が違う");
+      if (!(await c.store.decide(c.userId, c.id, p.data.choice))) return notFound();
+      return json({ ok: true });
+    },
+    "DELETE questions/:id": async (c) => {
+      if (!(await c.store.deleteQuestion(c.userId, c.id))) return notFound();
+      return json({ ok: true });
+    },
   } satisfies Record<string, Handler>),
 );
 
@@ -153,6 +166,8 @@ export async function handleApi(
   userId: string,
   now: number,
 ): Promise<Response> {
+  // 締め切りから 24 時間たった二択と票は、どの API を呼んだときにも片付ける
+  await store.sweep(now);
   const key = routeKey(req.method, path);
   if (key === null) return bad("ID の形が違う");
   const h = ROUTES.get(key);

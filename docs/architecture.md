@@ -42,6 +42,10 @@
 | POST   | `/api/questions`             | `{body, a, b, hours(1・6・24)}` → 201 `{id}` (検査の順は下)                                                                                                   |
 | GET    | `/api/deck`                  | 答えるのカード (ほかの人の締め切り前の二択 20 件まで) → `{questions: [{id, body, a, b, closesAt, createdAt}]}`。同意していなければ 403                        |
 | POST   | `/api/questions/:id/vote`    | `{choice: "a" \| "b"}` → 今の票の数 `{a, b}`。ひとり 1 票 (2 回目は 409)。自分の・ない・締め切りずみは 404。1 時間に 300 票まで (429)。同意していなければ 403 |
+| GET    | `/api/mine`                  | 自分の二択 (片付ける前のもの) を新しい順に → `{questions: [{id, body, a, b, closesAt, votesA, votesB, decided}]}`                                             |
+| GET    | `/api/voted`                 | 自分が票を入れた二択 (片付ける前のもの) を入れた新しい順に → `{questions: [{…, mine, votesA, votesB, decided}]}`                                              |
+| POST   | `/api/questions/:id/decide`  | `{choice: "a" \| "b"}` (違えば 400) → `{ok: true}`。「こっちにした」。持ち主だけ (ほかの人・ないものは 404)。締め切りの前でも後でもよい                       |
+| DELETE | `/api/questions/:id`         | 自分の二択を票と通報ごと消す → `{ok: true}`。持ち主だけ (ほかの人・ないものは 404)                                                                            |
 
 POST /api/questions の検査の順 (最初に当たったもので返す):
 
@@ -61,6 +65,8 @@ POST /api/questions の検査の順 (最初に当たったもので返す):
 - 出るのは、ほかの人の・締め切り前の・隠されていない二択で、自分がまだ票を入れていない・通報していないもの
 - 票を返した人の二択が先 (聞いた人が直近 24 時間に入れた票の数が多い順)。同じなら聞いた順 (古いほうが先)、そのあと ID
 - 票を入れた二択は次の deck に出ない。答えに利用者 ID・誰がどちらに入れたかは出さない (持ち主の許可 2026-11-28: 締め切り前の二択と票の数は、ログインした誰でも読める)
+
+二択と票が消える時間: 締め切りから 24 時間たった二択は、票と通報ごと消す (`Store.sweep`)。どの API (`/api/` の下でログインのあと) を呼んだときにも、`handleApi` の最初で片付ける。
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
