@@ -81,7 +81,7 @@
 
 - 役目: 画面の上に重ねて、長い文 (利用規約・プライバシーポリシー) を読ませる。`src/Legal.tsx` の `LegalDialog`。お問い合わせ (`src/MyPage.tsx` の `ContactDialog`) も同じ形
 - 形: `<div class="dialog" role="dialog" aria-modal="true" aria-label="<題>">`。中に上から `閉じる` ボタン (副 `.ghost close`)・`<h2>` (題)・本文
-- 見た目: 全画面に重ねる (`position: fixed; inset: 0`)。下のタブより上 (`z-index: 10`、タブは 2)。地は `--bg`、字は `--ink` (システムの色 Canvas は使わない)。下は切り欠きの分だけ余白。本文の行は 36em まで。長ければダイアログの中でスクロールする
+- 見た目: 全画面に重ねる (`position: fixed; inset: 0`)。下のタブより上 (`z-index: 10`、タブは 2)。地は `--bg`、字は `--ink` (システムの色は使わない)。下は切り欠きの分だけ余白。本文の行は 36em まで。長ければダイアログの中でスクロールする
 - 閉じる: 右上に置き、スクロールしても上に貼り付く (`position: sticky; top: 0; float: right`)。下のタブに隠れない
 - 字: 題 `h2` は 1.25rem・太さ 800、節 `h3` は 0.875rem・`--muted`
 - 操作: 開くと `閉じる` にフォーカス (上にあるので冒頭が見えたまま)。`閉じる` で元の画面に戻る
