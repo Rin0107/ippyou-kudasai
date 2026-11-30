@@ -249,6 +249,32 @@ button {
 .card .ago {
   color: GrayText;
 }
+/* はじめの画面: 縦に並べ、押せない見本のカードを 1 枚 */
+.welcome {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding-top: 2rem;
+}
+.welcome h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+.card.sample {
+  height: auto;
+}
+/* 見本のカードの選択肢 (押せない)。.card .option button と同じ見た目 */
+.card .opt {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  position: relative;
+  overflow: hidden;
+  padding: 0.625rem 0.75rem;
+  font-weight: 700;
+}
 /* A と B の色: 選択肢の文字の色だけ (色の帯・棒は置かない)。A は朱、B は青緑 */
 .choice-a {
   color: var(--a);
