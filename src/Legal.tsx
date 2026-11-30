@@ -75,11 +75,11 @@ export function LegalDialog({ kind, onClose }: { kind: LegalKind; onClose: () =>
   return (
     <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
       <div className="dialog-body">
-        <h2>{title}</h2>
-        <Body />
-        <button type="button" onClick={onClose} autoFocus>
+        <button type="button" className="ghost close" onClick={onClose} autoFocus>
           閉じる
         </button>
+        <h2>{title}</h2>
+        <Body />
       </div>
     </div>
   );
