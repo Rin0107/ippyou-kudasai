@@ -46,13 +46,13 @@ test("AC-2: 票が多かった方の選択肢をそのまま色付きで (.lead.
   ]);
 });
 
-test("AC-3: 色の帯は置かない。A は朱 (#e4572e)・B は青緑 (#139a8f) の文字の色", async () => {
+test("AC-3: 色の帯は置かない。A は朱 (var(--a))・B は青緑 (var(--b)) の文字の色", async () => {
   const el = await render();
   await tab(el, "マイページ");
   expect(section(el, "マイページ")?.querySelector(".band, .bar, [class*=stripe]")).toBeNull();
   const css = readFileSync("src/style.css", "utf8").replace(/\s+/g, " ");
-  expect(css.match(/\.choice-a\s*\{([^}]*)\}/)?.[1]).toMatch(/color: #e4572e/i);
-  expect(css.match(/\.choice-b\s*\{([^}]*)\}/)?.[1]).toMatch(/color: #139a8f/i);
+  expect(css.match(/\.choice-a\s*\{([^}]*)\}/)?.[1]).toMatch(/color: var\(--a\)/);
+  expect(css.match(/\.choice-b\s*\{([^}]*)\}/)?.[1]).toMatch(/color: var\(--b\)/);
 });
 
 test("AC-4: まだ票がない二択は「まだ票がありません」", async () => {

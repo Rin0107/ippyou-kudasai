@@ -1,14 +1,33 @@
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  /* 色 (docs/design-system.md の「色」) */
-  --color-bg: #fff8f0;
-  --color-text: #1f1f1f;
+  color-scheme: light;
+  /* 色 (docs/design-system.md の「色」。見本の案 C) */
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --ink: #1e1e24;
+  --muted: #62626e;
+  --faint: #7a7a86;
+  --line: #eceae4;
+  --soft: #efede7;
+  --a: #e8613f;
+  --b: #1f9e91;
+  --danger: #c2412a;
+  --tab-off: #9a9aa6;
+  --dot: #cfccc4;
+  /* 角・影・字 */
+  --r-card: 20px;
+  --r-btn: 14px;
+  --r-input: 12px;
+  --r-pill: 99px;
+  --r-sheet: 22px;
+  --shadow-card: 0 5px 0 var(--ink);
+  --f-body: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Zen Maru Gothic", system-ui, sans-serif;
+  font-family: var(--f-body);
 }
 body {
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
 }
 main {
   max-width: 40rem;
@@ -128,10 +147,10 @@ main {
 }
 /* A と B の色: 選択肢の文字の色だけ (色の帯・棒は置かない)。A は朱、B は青緑 */
 .choice-a {
-  color: #e4572e;
+  color: var(--a);
 }
 .choice-b {
-  color: #139a8f;
+  color: var(--b);
 }
 /* マイページの聞いたこと: 1 行に 1 つ。問い・人数と残り時間・多かった方 */
 .asked {

@@ -3,19 +3,19 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
-test("AC-1: manifest の名前は「一票ください」、短い名前は「一票」、色は #fff8f0", () => {
+test("AC-1: manifest の名前は「一票ください」、短い名前は「一票」、色は #fbfaf7", () => {
   const m = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8")) as Record<string, unknown>;
   expect(m.name).toBe("一票ください");
   expect(m.short_name).toBe("一票");
-  expect(m.background_color).toBe("#fff8f0");
-  expect(m.theme_color).toBe("#fff8f0");
+  expect(m.background_color).toBe("#fbfaf7");
+  expect(m.theme_color).toBe("#fbfaf7");
 });
 
-test("AC-2: index.html の title・apple-mobile-web-app-title は「一票ください」、theme-color は #fff8f0、status-bar-style は default", () => {
+test("AC-2: index.html の title・apple-mobile-web-app-title は「一票ください」、theme-color は #fbfaf7、status-bar-style は default", () => {
   const h = readFileSync("index.html", "utf8");
   expect(h).toContain("<title>一票ください</title>");
   expect(h).toContain('<meta name="apple-mobile-web-app-title" content="一票ください" />');
-  expect(h).toContain('<meta name="theme-color" content="#fff8f0" />');
+  expect(h).toContain('<meta name="theme-color" content="#fbfaf7" />');
   expect(h).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="default" />');
 });
 
