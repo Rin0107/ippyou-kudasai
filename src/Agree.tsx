@@ -18,20 +18,22 @@ export function Agree({ termsVersion, onAgreed }: { termsVersion: number; onAgre
     });
   };
   return (
-    <main aria-label="同意">
+    <main aria-label="同意" className="agree">
       <h1>はじめる前に</h1>
       <p>利用規約とプライバシーポリシーを読んで、同意してください。</p>
-      <button type="button" onClick={() => setLegal("terms")}>
-        利用規約
-      </button>
-      <button type="button" onClick={() => setLegal("privacy")}>
-        プライバシーポリシー
-      </button>
-      <label>
+      <div className="rows">
+        <button type="button" onClick={() => setLegal("terms")}>
+          利用規約
+        </button>
+        <button type="button" onClick={() => setLegal("privacy")}>
+          プライバシーポリシー
+        </button>
+      </div>
+      <label className="check">
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{" "}
         利用規約とプライバシーポリシーに同意する
       </label>
-      <button type="button" disabled={!checked || sending} onClick={agree}>
+      <button type="button" className="go" disabled={!checked || sending} onClick={agree}>
         同意してはじめる
       </button>
       {error && <p role="alert">{error}</p>}
