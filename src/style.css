@@ -71,16 +71,43 @@ main {
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: Canvas;
-  border-top: 1px solid GrayText;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   /* 端末の切り欠き (ホームバー) の分だけ上げる */
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* タブ 1 つ: 小さな角丸の印の下に言葉 */
 .tabs button {
+  border: 0;
+  background: none;
+  color: var(--tab-off);
+  font-size: 0.6875rem;
   min-height: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.tabs button i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--line);
 }
 .tabs button[aria-current="page"] {
-  font-weight: bold;
+  color: var(--ink);
+  font-weight: 700;
+}
+.tabs button[aria-current="page"] i {
+  background: var(--ink);
+}
+/* ログインしたあとの見出しは小さく (カードの高さを奪わない) */
+.home h1 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
 }
 * {
   box-sizing: border-box;
@@ -211,7 +238,7 @@ button {
 /* 答えるの画面: 1 画面に 1 枚。上にスワイプで次のカードに 1 枚ずつ止まる。
    高さは画面から 見出し・余白・下のタブ (3rem) の分を引いたもの */
 .deck {
-  height: calc(100dvh - 9rem);
+  height: calc(100dvh - 7rem);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
 }
