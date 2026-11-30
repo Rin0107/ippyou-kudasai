@@ -250,6 +250,11 @@ button {
   flex-direction: column;
   justify-content: center;
   gap: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 1rem;
 }
 .card {
   position: relative;
@@ -290,6 +295,44 @@ button {
   flex: 1;
   min-width: 0;
   min-height: 3rem;
+}
+/* 選択肢: 黒枠の角丸。押すと割合の幅まで .fill が満ちる (A は朱、B は青緑) */
+.card .option button {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  font-weight: 700;
+  text-align: start;
+  padding: 0.625rem 0.75rem;
+}
+.card .option button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.card .option button .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.22;
+  transition: width 0.5s ease;
+}
+.card [data-choice="a"] .fill {
+  background: var(--a);
+}
+.card [data-choice="b"] .fill {
+  background: var(--b);
+}
+.card [data-choice="a"].mine {
+  border-color: var(--a);
+}
+.card [data-choice="b"].mine {
+  border-color: var(--b);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
 }
 .card .ago {
   color: GrayText;

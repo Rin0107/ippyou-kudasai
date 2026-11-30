@@ -89,10 +89,13 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
     <div className="option">
       <button
         type="button"
+        data-choice={choice}
+        className={done && mine === choice ? "mine" : undefined}
         disabled={done || sending}
         aria-pressed={done ? mine === choice : undefined}
         onClick={() => void vote(choice)}
       >
+        {done && <span className="fill" aria-hidden="true" style={{ width: `${pct}%` }} />}
         {label}
       </button>
       {done && <span className="pct">{`${pct}%`}</span>}
