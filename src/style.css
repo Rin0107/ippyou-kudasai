@@ -38,34 +38,183 @@ main {
 .dialog {
   position: fixed;
   inset: 0;
+  z-index: 10;
   overflow-y: auto;
-  background: Canvas;
-  color: CanvasText;
-  padding: 1rem;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
 }
 .dialog-body {
   max-width: 36em;
   margin: 0 auto;
 }
+/* 閉じる は右上に貼り付け、下のタブに隠れない */
+.dialog .close {
+  position: sticky;
+  top: 0;
+  float: right;
+}
+.dialog h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 0 0 1rem;
+}
+.dialog h3 {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin: 1.5rem 0 0.5rem;
+}
 /* 下のタブ: 画面の下に固定し、3 つを同じ幅に */
 .tabs {
   position: fixed;
   inset: auto 0 0 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: Canvas;
-  border-top: 1px solid GrayText;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   /* 端末の切り欠き (ホームバー) の分だけ上げる */
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* タブ 1 つ: 小さな角丸の印の下に言葉 */
 .tabs button {
+  border: 0;
+  background: none;
+  color: var(--tab-off);
+  font-size: 0.6875rem;
   min-height: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.tabs button i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--line);
 }
 .tabs button[aria-current="page"] {
-  font-weight: bold;
+  color: var(--ink);
+  font-weight: 700;
+}
+.tabs button[aria-current="page"] i {
+  background: var(--ink);
+}
+/* ログインしたあとの見出しは小さく (カードの高さを奪わない) */
+.home h1 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
 }
 * {
   box-sizing: border-box;
+}
+/* 部品 (docs/design-system.md の「部品」。見本の案 C) */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 2.75rem;
+  border-radius: var(--r-btn);
+}
+/* 主のボタン */
+.go {
+  background: var(--ink);
+  color: var(--surface);
+  border: 0;
+  border-radius: var(--r-btn);
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--a);
+}
+.go:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+}
+/* 副のボタン */
+.ghost {
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  border-radius: var(--r-btn);
+  padding: 0.625rem 1rem;
+  font-weight: 700;
+}
+/* 文字だけのボタン */
+.link {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+}
+/* 入力 */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.field label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.field input {
+  font: inherit;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  padding: 0.625rem 0.75rem;
+  min-width: 0;
+  width: 100%;
+}
+/* チップ */
+.chips {
+  display: flex;
+  gap: 0.375rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.chips label {
+  position: relative;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.chips label.on {
+  background: var(--ink);
+  color: var(--surface);
+}
+/* 行の一覧 */
+.rows {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  overflow: hidden;
+  background: var(--surface);
+}
+.rows > * {
+  border-bottom: 1px solid var(--line);
+}
+.rows > *:last-child {
+  border-bottom: 0;
+}
+/* 知らせ */
+.notice {
+  background: var(--soft);
+  border-radius: var(--r-btn);
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+[role="alert"] {
+  color: var(--danger);
 }
 /* 聞くの画面: 入力欄は画面の幅に収める (360px でもはみ出さない) */
 .ask {
@@ -89,7 +238,7 @@ main {
 /* 答えるの画面: 1 画面に 1 枚。上にスワイプで次のカードに 1 枚ずつ止まる。
    高さは画面から 見出し・余白・下のタブ (3rem) の分を引いたもの */
 .deck {
-  height: calc(100dvh - 9rem);
+  height: calc(100dvh - 7rem);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
 }
@@ -101,6 +250,11 @@ main {
   flex-direction: column;
   justify-content: center;
   gap: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 1rem;
 }
 .card {
   position: relative;
@@ -123,10 +277,10 @@ main {
   display: flex;
   flex-direction: column;
   padding: 0.25rem;
-  border: 1px solid GrayText;
-  border-radius: 0.5rem;
-  background: Canvas;
-  color: CanvasText;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink);
 }
 .menu [role="menuitem"] {
   white-space: nowrap;
@@ -142,8 +296,98 @@ main {
   min-width: 0;
   min-height: 3rem;
 }
+/* 選択肢: 黒枠の角丸。押すと割合の幅まで .fill が満ちる (A は朱、B は青緑) */
+.card .option button {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  font-weight: 700;
+  text-align: start;
+  padding: 0.625rem 0.75rem;
+}
+.card .option button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.card .option button .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.22;
+  transition: width 0.5s ease;
+}
+.card [data-choice="a"] .fill {
+  background: var(--a);
+}
+.card [data-choice="b"] .fill {
+  background: var(--b);
+}
+.card [data-choice="a"].mine {
+  border-color: var(--a);
+}
+.card [data-choice="b"].mine {
+  border-color: var(--b);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+/* 問いは太字、その直下に経過時間を小さく */
+.card h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0;
+}
 .card .ago {
-  color: GrayText;
+  font-size: 0.6875rem;
+  color: var(--faint);
+}
+/* 割合は選択肢のボタンの右端に重ねる */
+.card .option {
+  position: relative;
+}
+.card .pct {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 800;
+  pointer-events: none;
+}
+.card .total {
+  font-size: 0.6875rem;
+  color: var(--faint);
+  text-align: right;
+  margin: 0;
+}
+/* はじめの画面: 縦に並べ、押せない見本のカードを 1 枚 */
+.welcome {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding-top: 2rem;
+}
+.welcome h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+.card.sample {
+  height: auto;
+}
+/* 見本のカードの選択肢 (押せない)。.card .option button と同じ見た目 */
+.card .opt {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  position: relative;
+  overflow: hidden;
+  padding: 0.625rem 0.75rem;
+  font-weight: 700;
 }
 /* A と B の色: 選択肢の文字の色だけ (色の帯・棒は置かない)。A は朱、B は青緑 */
 .choice-a {
@@ -255,4 +499,39 @@ main {
 
 .lead {
   color: GrayText;
+}
+
+/* 同意の画面: 規約は行の一覧、チェック、主のボタン */
+.agree {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.agree h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin: 0;
+}
+.rows button {
+  border: 0;
+  background: var(--surface);
+  text-align: start;
+  padding: 0 1rem;
+  min-height: 3rem;
+  border-radius: 0;
+}
+.rows button::after {
+  content: "›";
+  float: right;
+  color: var(--faint);
+}
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.check input {
+  accent-color: var(--ink);
+  width: 1.25rem;
+  height: 1.25rem;
 }
