@@ -277,10 +277,10 @@ button {
   display: flex;
   flex-direction: column;
   padding: 0.25rem;
-  border: 1px solid GrayText;
-  border-radius: 0.5rem;
-  background: Canvas;
-  color: CanvasText;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink);
 }
 .menu [role="menuitem"] {
   white-space: nowrap;
@@ -334,8 +334,34 @@ button {
     transition: none;
   }
 }
+/* 問いは太字、その直下に経過時間を小さく */
+.card h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0;
+}
 .card .ago {
-  color: GrayText;
+  font-size: 0.6875rem;
+  color: var(--faint);
+}
+/* 割合は選択肢のボタンの右端に重ねる */
+.card .option {
+  position: relative;
+}
+.card .pct {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 800;
+  pointer-events: none;
+}
+.card .total {
+  font-size: 0.6875rem;
+  color: var(--faint);
+  text-align: right;
+  margin: 0;
 }
 /* はじめの画面: 縦に並べ、押せない見本のカードを 1 枚 */
 .welcome {
