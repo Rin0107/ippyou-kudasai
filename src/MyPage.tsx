@@ -59,11 +59,11 @@ function ContactDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="dialog" role="dialog" aria-modal="true" aria-label="お問い合わせ">
       <div className="dialog-body">
-        <h2>{"お問い合わせ"}</h2>
-        <span>{"準備中です"}</span>
-        <button type="button" onClick={onClose} autoFocus>
+        <button type="button" className="ghost close" onClick={onClose} autoFocus>
           {"閉じる"}
         </button>
+        <h2>{"お問い合わせ"}</h2>
+        <span>{"準備中です"}</span>
       </div>
     </div>
   );
