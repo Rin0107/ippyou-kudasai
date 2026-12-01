@@ -90,8 +90,11 @@
 ### 聞くのフォーム
 
 - 役目: 二択を 10 秒で投げる。`src/AskForm.tsx` の `AskForm` (下のタブ「聞く」の `<section aria-label="聞く">` の中)
-- 形: `<form class="ask">` に 迷っていること (30 字)・A (15 字)・B (15 字) の 3 つの入力欄と、それぞれの前に見える `<label for>` (「迷っていること」「A」「B」。A と B の label は `.choice-a`・`.choice-b` の色、太字)、例の文 (placeholder: 「黒のコートか、紺のコートか」「黒」「紺」)、迷っていることの下に残りの字数 `あと N 字` (`.count`、`--muted`・0.875rem。サロゲートペアも 1 字) と、`<fieldset aria-label="時間">` の 1・6・24 時間のラジオ (初めは 1 時間)、`聞く` ボタン。ひとことの欄は置かない
-- 見た目: 入力欄は `width: 100%; min-width: 0` で画面の幅に収める (360px でもはみ出さない)。全体は `box-sizing: border-box`
+- 形: `<form class="ask">` に、上から 迷っていること (30 字) の `.field`・A と B の `.vs`・時間のチップ `.chips`・失敗の `role="alert"`・`聞く` (`.go`)。ひとことの欄は置かない
+- 入力 `.field`: 見出しの `<label for>` と入力欄を 1 つの `<div class="field">` に入れる。迷っていることの `.field` は下に残りの字数 `あと N 字` (`.count`、0.6875rem・`--faint`・右寄せ。サロゲートペアも 1 字)。例の文 (placeholder) は「黒のコートか、紺のコートか」「黒」「紺」
+- A か B `.vs`: A (15 字) と B (15 字) の `.field` を `minmax(0, 1fr) auto minmax(0, 1fr)` の grid で横に並べ (間 0.375rem・下揃え)、間に `<b aria-hidden="true">か</b>` (0.75rem)。A の label は `.choice-a`・入力欄は `.a` で枠が `--a`。B は `.choice-b`・`.b` で枠が `--b`
+- 時間 `.chips`: `<fieldset aria-label="時間" class="chips">` に 1・6・24 時間の `<label>` (初めは 1 時間)。選んでいる時間の label に `.on`。中のラジオは残して見えなくする (`position: absolute; opacity: 0`、1px)
+- 見た目: 入力欄は `width: 100%; min-width: 0` で画面の幅に収める (360px でもはみ出さない)。全体は `box-sizing: border-box`。`聞く` は主のボタン `.go`
 - 操作: 3 つの欄がどれも空白だけでなくなるまで `聞く` は押せない。送っているあいだも押せない。送れたら入力を空にしてマイページへ
 - 失敗: 個人が分かる文は送らずに `個人が分かることは書けません (種類)`、サーバーが断ったらその文を `role="alert"` に出す。入力は残す
 
