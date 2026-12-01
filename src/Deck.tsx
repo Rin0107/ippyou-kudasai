@@ -31,7 +31,13 @@ function More({ onReport }: { onReport: () => void }) {
 
   return (
     <div className="more" ref={box}>
-      <button type="button" aria-label="その他" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        className="link"
+        aria-label="その他"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
         {"⋯"}
       </button>
       {open && (
@@ -89,10 +95,13 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
     <div className="option">
       <button
         type="button"
+        data-choice={choice}
+        className={done && mine === choice ? "mine" : undefined}
         disabled={done || sending}
         aria-pressed={done ? mine === choice : undefined}
         onClick={() => void vote(choice)}
       >
+        {done && <span className="fill" aria-hidden="true" style={{ width: `${pct}%` }} />}
         {label}
       </button>
       {done && <span className="pct">{`${pct}%`}</span>}
@@ -103,11 +112,11 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
     <article className="card" data-id={q.id}>
       <More onReport={() => void report()} />
       <h2>{q.body}</h2>
+      <span className="ago">{ago(q.createdAt, now)}</span>
       {option("a", q.a, pa)}
       {option("b", q.b, total > 0 ? 100 - pa : 0)}
       {done && <p className="total">{`${total} 人`}</p>}
       {error && <p role="alert">{error}</p>}
-      <span className="ago">{ago(q.createdAt, now)}</span>
     </article>
   );
 }
