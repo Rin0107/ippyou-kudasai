@@ -51,23 +51,40 @@ function Welcome({ onIn }: { onIn: () => void }) {
     f().then(onIn, (e: unknown) => setError(message(e)));
   };
   return (
-    <main>
+    <main className="welcome">
       <h1>一票ください</h1>
       <p className="lead">迷った二択に、知らない誰かが数分で票をくれる</p>
+      {/* 何のアプリかが一目で分かる、押せない見本のカード (読み上げには出さない) */}
+      <div className="card sample" aria-hidden="true">
+        <h2>黒のコートか、紺のコートか</h2>
+        <span className="ago">3 分前</span>
+        <div className="option">
+          <div className="opt" data-choice="a">
+            <span className="fill" style={{ width: "43%" }} />黒
+          </div>
+          <span className="pct">43%</span>
+        </div>
+        <div className="option">
+          <div className="opt mine" data-choice="b">
+            <span className="fill" style={{ width: "57%" }} />紺
+          </div>
+          <span className="pct">57%</span>
+        </div>
+      </div>
       <p>ログインはパスキーだけ。パスワードもメールアドレスも要りません。</p>
       {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
-      <button type="button" onClick={run(() => register("ippyou-kudasai"))}>
+      <button type="button" className="go" onClick={run(() => register("ippyou-kudasai"))}>
         はじめる
       </button>
-      <button type="button" onClick={run(login)}>
+      <button type="button" className="ghost" onClick={run(login)}>
         パスキーでログイン
       </button>
       {error && <p role="alert">{error}</p>}
       <nav aria-label="規約">
-        <button type="button" onClick={() => setLegal("terms")}>
+        <button type="button" className="link" onClick={() => setLegal("terms")}>
           利用規約
         </button>
-        <button type="button" onClick={() => setLegal("privacy")}>
+        <button type="button" className="link" onClick={() => setLegal("privacy")}>
           プライバシーポリシー
         </button>
       </nav>

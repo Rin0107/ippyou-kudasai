@@ -10,7 +10,7 @@ type Tab = (typeof TABS)[number];
 export function Home({ onSignedOut }: { onSignedOut: () => void }) {
   const [tab, setTab] = useState<Tab>("答える");
   return (
-    <main>
+    <main className="home">
       <h1>一票ください</h1>
       <section aria-label={tab}>
         {tab === "答える" && <Deck />}
@@ -25,6 +25,7 @@ export function Home({ onSignedOut }: { onSignedOut: () => void }) {
             aria-current={t === tab ? "page" : undefined}
             onClick={() => setTab(t)}
           >
+            <i aria-hidden="true" />
             {t}
           </button>
         ))}
