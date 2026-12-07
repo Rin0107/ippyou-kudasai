@@ -125,6 +125,8 @@ export function Deck() {
   // 読めた時刻 (now) も一緒に持つ。経過時間はその時刻から数える (描くたびに時計を読まない)
   const [deck, setDeck] = useState<{ questions: PublicQuestion[]; now: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 今いるカードの番号 (右端の点の .on)。.deck のスクロール位置から 1 枚分ずつ数える
+  const [at, setAt] = useState(0);
 
   const fetchDeck = useCallback(() => {
     api.deck().then(
@@ -166,10 +168,23 @@ export function Deck() {
       </div>
     );
   return (
-    <div className="deck">
-      {deck.questions.map((q) => (
-        <Card key={q.id} q={q} now={deck.now} onReported={drop} />
-      ))}
+    <div className="deck-wrap">
+      <div
+        className="deck"
+        onScroll={(e) => {
+          const d = e.currentTarget;
+          if (d.clientHeight > 0) setAt(Math.round(d.scrollTop / d.clientHeight));
+        }}
+      >
+        {deck.questions.map((q) => (
+          <Card key={q.id} q={q} now={deck.now} onReported={drop} />
+        ))}
+      </div>
+      <div className="dots" aria-hidden="true">
+        {deck.questions.map((q, i) => (
+          <i key={q.id} className={i === at ? "on" : undefined} />
+        ))}
+      </div>
     </div>
   );
 }
