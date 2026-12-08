@@ -265,8 +265,15 @@ button {
 .deck-wrap {
   position: relative;
 }
+/* 答えるの上の一行: 返した票の数と「あなたの二択が先に回ります」 */
+.gave {
+  margin: 0 0 0.5rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  text-align: center;
+}
 .deck {
-  height: calc(100dvh - 7rem);
+  height: calc(100dvh - 8.5rem);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
 }

@@ -61,12 +61,15 @@ function Card({
   now,
   next,
   onReported,
+  onVoted,
 }: {
   q: PublicQuestion;
   now: number;
   /** 次のカードの id。最後のカードなら null */
   next: string | null;
   onReported: (id: string) => void;
+  /** 票を送れたときだけ呼ぶ (失敗では呼ばない) */
+  onVoted: () => void;
 }) {
   const [mine, setMine] = useState<Choice | null>(null);
   const [tally, setTally] = useState<{ a: number; b: number } | null>(null);
@@ -79,6 +82,7 @@ function Card({
     try {
       setTally(await api.vote(q.id, choice));
       setMine(choice);
+      onVoted();
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 404
@@ -159,6 +163,9 @@ export function Deck({ onAsk }: { onAsk: () => void }) {
   const [error, setError] = useState<string | null>(null);
   // 今いるカードの番号 (右端の点の .on)。.deck のスクロール位置から 1 枚分ずつ数える
   const [at, setAt] = useState(0);
+  // 開いてから返した票の数 (画面の中だけ。localStorage などには書かない)
+  const [gave, setGave] = useState(0);
+  const voted = useCallback(() => setGave((n) => n + 1), []);
 
   const fetchDeck = useCallback(() => {
     api.deck().then(
@@ -205,23 +212,38 @@ export function Deck({ onAsk }: { onAsk: () => void }) {
       </div>
     );
   return (
-    <div className="deck-wrap">
-      <div
-        className="deck"
-        onScroll={(e) => {
-          const d = e.currentTarget;
-          if (d.clientHeight > 0) setAt(Math.round(d.scrollTop / d.clientHeight));
-        }}
-      >
-        {deck.questions.map((q, i) => (
-          <Card key={q.id} q={q} now={deck.now} next={deck.questions[i + 1]?.id ?? null} onReported={drop} />
-        ))}
+    <>
+      {/* 体験の核 2: 票を返すと自分の二択が先に回る。数は画面の中だけ (端末にもサーバーにも残さない) */}
+      <p className="gave">
+        {gave === 0
+          ? "票を返すと、あなたの二択が先に回ります"
+          : `${gave} 票返しました。あなたの二択が先に回ります`}
+      </p>
+      <div className="deck-wrap">
+        <div
+          className="deck"
+          onScroll={(e) => {
+            const d = e.currentTarget;
+            if (d.clientHeight > 0) setAt(Math.round(d.scrollTop / d.clientHeight));
+          }}
+        >
+          {deck.questions.map((q, i) => (
+            <Card
+              key={q.id}
+              q={q}
+              now={deck.now}
+              next={deck.questions[i + 1]?.id ?? null}
+              onReported={drop}
+              onVoted={voted}
+            />
+          ))}
+        </div>
+        <div className="dots" aria-hidden="true">
+          {deck.questions.map((q, i) => (
+            <i key={q.id} className={i === at ? "on" : undefined} />
+          ))}
+        </div>
       </div>
-      <div className="dots" aria-hidden="true">
-        {deck.questions.map((q, i) => (
-          <i key={q.id} className={i === at ? "on" : undefined} />
-        ))}
-      </div>
-    </div>
+    </>
   );
 }
