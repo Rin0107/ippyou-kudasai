@@ -127,8 +127,8 @@
 ### 結果のシート
 
 - 役目: マイページで自分の二択を押すと、下から出て結果を見せる。決めたら「こっちにした」で締め、いつでも消せる。`src/ResultSheet.tsx` の `ResultSheet`
-- 形: `<div class="sheet" role="dialog" aria-modal="true" aria-label="結果">`。`<h2>` (問い)、`[data-choice="a"]` と `[data-choice="b"]` の行に 選択肢 (A と B の色の文字)・割合 (四捨五入、0 票なら 0%)・`N 人`。下に `この二択を消す` と `閉じる`
-- 見た目: 画面の下に固定 (`position: fixed; inset: auto 0 0 0`)、上の角を丸める (1rem)、下は `env(safe-area-inset-bottom)` の分だけ余白を足す。高すぎればシートの中でスクロール
+- 形: うしろを暗くする幕 `<div class="veil" aria-hidden="true">` (押すと閉じる) の上に `<div class="sheet" role="dialog" aria-modal="true" aria-label="結果">`。最初につまみ `.grab`、`<h2>` (問い)、`[data-choice="a"]` と `[data-choice="b"]` の行に 割合の幅の `.fill`・選択肢 (A と B の色の文字)・割合 (四捨五入、0 票なら 0%)・`N 人`。下に `この二択を消す` (`.link.danger`) と `閉じる` (`.ghost`)。`こっちにした` は `.ghost`
+- 見た目: 幕は `rgba(20, 20, 24, .45)`。シートは画面の下に固定 (`position: fixed; inset: auto 0 0 0`)、地 `--bg`・上の角 `--r-sheet`、下は `env(safe-area-inset-bottom)` の分だけ余白を足す。高すぎればシートの中でスクロール。つまみは 36×4px・`--line`・角 `--r-pill`。行は 2px の `--ink` の枠・角 `--r-btn`・白い地で、`.fill` が割合の幅まで満ちる (A は `--a`、B は `--b`、不透明度 .22。答えるのカードと同じ)
 - 操作: 開くと `閉じる` にフォーカス。決めていなければ各行に `こっちにした`、押すと「{選択肢}にした」と出て `こっちにした` は全部消える (一覧にも残る)。`この二択を消す` は `confirm("この二択を消しますか? 票も消えます")` で確かめてから消し、シートを閉じて一覧から外す
 - 失敗: サーバーの文を `role="alert"` でシートの中に出す。シートも一覧もそのまま
 

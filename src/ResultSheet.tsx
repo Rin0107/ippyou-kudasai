@@ -55,11 +55,12 @@ export function ResultSheet({
 
   const row = (choice: Choice, n: number) => (
     <div className="row" data-choice={choice}>
+      <span className="fill" aria-hidden="true" style={{ width: `${percent(n, total)}%` }} />
       <span className={`label choice-${choice}`}>{label(choice)}</span>
       <span className="pct">{`${percent(n, total)}%`}</span>
       <span className="count">{`${n} 人`}</span>
       {decided === null && (
-        <button type="button" disabled={sending} onClick={() => void decide(choice)}>
+        <button type="button" className="ghost" disabled={sending} onClick={() => void decide(choice)}>
           {"こっちにした"}
         </button>
       )}
@@ -67,20 +68,24 @@ export function ResultSheet({
   );
 
   return (
-    <div className="sheet" role="dialog" aria-modal="true" aria-label="結果">
-      <h2>{q.body}</h2>
-      {row("a", q.votesA)}
-      {row("b", q.votesB)}
-      {decided !== null && <p className="decided">{`${label(decided)}にした`}</p>}
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        <button type="button" className="danger" disabled={sending} onClick={remove}>
-          {"この二択を消す"}
-        </button>
-        <button type="button" onClick={onClose} autoFocus>
-          {"閉じる"}
-        </button>
+    <>
+      <div className="veil" aria-hidden="true" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="結果">
+        <div className="grab" aria-hidden="true" />
+        <h2>{q.body}</h2>
+        {row("a", q.votesA)}
+        {row("b", q.votesB)}
+        {decided !== null && <p className="decided">{`${label(decided)}にした`}</p>}
+        {error && <p role="alert">{error}</p>}
+        <div className="actions">
+          <button type="button" className="link danger" disabled={sending} onClick={remove}>
+            {"この二択を消す"}
+          </button>
+          <button type="button" className="ghost" onClick={onClose} autoFocus>
+            {"閉じる"}
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
