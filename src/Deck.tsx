@@ -68,8 +68,8 @@ function Card({
   /** 次のカードの id。最後のカードなら null */
   next: string | null;
   onReported: (id: string) => void;
-  /** 票を送れたときだけ呼ぶ (失敗では呼ばない) */
-  onVoted: () => void;
+  /** 票を送れたときだけ、そのカードの id で呼ぶ (失敗では呼ばない) */
+  onVoted: (id: string) => void;
 }) {
   const [mine, setMine] = useState<Choice | null>(null);
   const [tally, setTally] = useState<{ a: number; b: number } | null>(null);
@@ -82,7 +82,7 @@ function Card({
     try {
       setTally(await api.vote(q.id, choice));
       setMine(choice);
-      onVoted();
+      onVoted(q.id);
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 404
@@ -165,7 +165,26 @@ export function Deck({ onAsk }: { onAsk: () => void }) {
   const [at, setAt] = useState(0);
   // 開いてから返した票の数 (画面の中だけ。localStorage などには書かない)
   const [gave, setGave] = useState(0);
-  const voted = useCallback(() => setGave((n) => n + 1), []);
+  // 最後のカードに票を入れたら読み直し、今ない二択だけを後ろに足す (行き止まりにしない)。
+  // 新しいものがない・読めないときは何も変えない (今のカードと割合は消さない、alert も出さない)
+  const lastId = deck?.questions[deck.questions.length - 1]?.id;
+  const voted = useCallback(
+    (id: string) => {
+      setGave((n) => n + 1);
+      if (id !== lastId) return;
+      api.deck().then(
+        (fresh) =>
+          setDeck((d) => {
+            if (!d) return d;
+            const have = new Set(d.questions.map((q) => q.id));
+            const more = fresh.filter((q) => !have.has(q.id));
+            return more.length === 0 ? d : { ...d, questions: [...d.questions, ...more] };
+          }),
+        () => {},
+      );
+    },
+    [lastId],
+  );
 
   const fetchDeck = useCallback(() => {
     api.deck().then(
