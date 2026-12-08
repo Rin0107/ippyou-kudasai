@@ -198,11 +198,12 @@ export function Deck({ onAsk }: { onAsk: () => void }) {
 
   useEffect(fetchDeck, [fetchDeck]);
 
-  // 通報したカードはすぐ一覧から外す
-  const drop = useCallback(
-    (id: string) => setDeck((d) => d && { ...d, questions: d.questions.filter((q) => q.id !== id) }),
-    [],
-  );
+  // 通報したカードはすぐ一覧から外し、黙って消えないよう一言で伝える
+  const [notice, setNotice] = useState("");
+  const drop = useCallback((id: string) => {
+    setDeck((d) => d && { ...d, questions: d.questions.filter((q) => q.id !== id) });
+    setNotice("通報しました。この二択はもう出ません");
+  }, []);
 
   const retry = (
     <button type="button" onClick={fetchDeck}>
@@ -210,28 +211,48 @@ export function Deck({ onAsk }: { onAsk: () => void }) {
     </button>
   );
 
+  // 知らせはどの画面 (カードがある・0 件・失敗・読み込み中) でもいちばん上 (空なら見せない)
+  const told = (
+    <p role="status" className="notice">
+      {notice}
+    </p>
+  );
+
   if (error)
     return (
-      <div className="empty">
-        <p role="alert">{error}</p>
-        {retry}
-      </div>
+      <>
+        {told}
+        <div className="empty">
+          <p role="alert">{error}</p>
+          {retry}
+        </div>
+      </>
     );
-  if (deck === null) return <p>{"読み込み中…"}</p>;
+  if (deck === null)
+    return (
+      <>
+        {told}
+        <p>{"読み込み中…"}</p>
+      </>
+    );
   if (deck.questions.length === 0)
     return (
-      <div className="empty">
-        <p>{"いまは二択がありません"}</p>
-        <button type="button" className="go" onClick={onAsk}>
-          {"聞いてみる"}
-        </button>
-        <button type="button" className="link" onClick={fetchDeck}>
-          {"もう一度さがす"}
-        </button>
-      </div>
+      <>
+        {told}
+        <div className="empty">
+          <p>{"いまは二択がありません"}</p>
+          <button type="button" className="go" onClick={onAsk}>
+            {"聞いてみる"}
+          </button>
+          <button type="button" className="link" onClick={fetchDeck}>
+            {"もう一度さがす"}
+          </button>
+        </div>
+      </>
     );
   return (
     <>
+      {told}
       {/* 体験の核 2: 票を返すと自分の二択が先に回る。数は画面の中だけ (端末にもサーバーにも残さない) */}
       <p className="gave">
         {gave === 0

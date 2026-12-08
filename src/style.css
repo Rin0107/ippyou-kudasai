@@ -213,6 +213,9 @@ button {
   padding: 0.75rem;
   font-size: 0.875rem;
 }
+.notice:empty {
+  display: none;
+}
 [role="alert"] {
   color: var(--danger);
 }
