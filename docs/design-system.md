@@ -17,27 +17,27 @@
 
 見本 (案 C) の値を `src/style.css` の `:root` の変数にした。画面では変数だけを使い、生の値を書かない。
 
-| 変数 | 値 | 役目 |
-|---|---|---|
-| `--bg` | `#fbfaf7` | 地。ホーム画面から開いたときの地 (manifest の background_color・theme_color、index.html の theme-color も同じ) |
-| `--surface` | `#ffffff` | カード・シートの地 |
-| `--ink` | `#1e1e24` | 文字・枠・カードの影 |
-| `--muted` | `#62626e` | 添えの文字 (人数・残り時間) |
-| `--faint` | `#7a7a86` | もっと淡い文字 (注記) |
-| `--line` | `#eceae4` | 区切りの線 |
-| `--soft` | `#efede7` | 淡い地 (押せない・選んでいない) |
-| `--a` | `#e8613f` | A (朱、`.choice-a`) |
-| `--b` | `#1f9e91` | B (青緑、`.choice-b`) |
-| `--danger` | `#c2412a` | 失敗・消す |
-| `--tab-off` | `#9a9aa6` | 選んでいないタブ |
-| `--dot` | `#cfccc4` | 点 (今いないページの印) |
-| `--r-card` | `20px` | カードの角 |
-| `--r-btn` | `14px` | ボタンの角 |
-| `--r-input` | `12px` | 入力欄の角 |
-| `--r-pill` | `99px` | 丸い札 |
-| `--r-sheet` | `22px` | 下から出るシートの角 |
-| `--shadow-card` | `0 5px 0 var(--ink)` | カードの影 (ぼかさない) |
-| `--f-body` | `"Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Zen Maru Gothic", system-ui, sans-serif` | 字。端末にある丸ゴシック。外から読まない (@import・@font-face なし) |
+| 変数            | 値                                                                                           | 役目                                                                                                           |
+| --------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `--bg`          | `#fbfaf7`                                                                                    | 地。ホーム画面から開いたときの地 (manifest の background_color・theme_color、index.html の theme-color も同じ) |
+| `--surface`     | `#ffffff`                                                                                    | カード・シートの地                                                                                             |
+| `--ink`         | `#1e1e24`                                                                                    | 文字・枠・カードの影                                                                                           |
+| `--muted`       | `#62626e`                                                                                    | 添えの文字 (人数・残り時間)                                                                                    |
+| `--faint`       | `#7a7a86`                                                                                    | もっと淡い文字 (注記)                                                                                          |
+| `--line`        | `#eceae4`                                                                                    | 区切りの線                                                                                                     |
+| `--soft`        | `#efede7`                                                                                    | 淡い地 (押せない・選んでいない)                                                                                |
+| `--a`           | `#e8613f`                                                                                    | A (朱、`.choice-a`)                                                                                            |
+| `--b`           | `#1f9e91`                                                                                    | B (青緑、`.choice-b`)                                                                                          |
+| `--danger`      | `#c2412a`                                                                                    | 失敗・消す                                                                                                     |
+| `--tab-off`     | `#9a9aa6`                                                                                    | 選んでいないタブ                                                                                               |
+| `--dot`         | `#cfccc4`                                                                                    | 点 (今いないページの印)                                                                                        |
+| `--r-card`      | `20px`                                                                                       | カードの角                                                                                                     |
+| `--r-btn`       | `14px`                                                                                       | ボタンの角                                                                                                     |
+| `--r-input`     | `12px`                                                                                       | 入力欄の角                                                                                                     |
+| `--r-pill`      | `99px`                                                                                       | 丸い札                                                                                                         |
+| `--r-sheet`     | `22px`                                                                                       | 下から出るシートの角                                                                                           |
+| `--shadow-card` | `0 5px 0 var(--ink)`                                                                         | カードの影 (ぼかさない)                                                                                        |
+| `--f-body`      | `"Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Zen Maru Gothic", system-ui, sans-serif` | 字。端末にある丸ゴシック。外から読まない (@import・@font-face なし)                                            |
 
 - `color-scheme: light` (暗い配色にしない)。文字と地のコントラストは WCAG AA 以上
 
@@ -119,7 +119,8 @@
 
 ### 聞いたこと (マイページ)
 
-- 形: `<ul aria-label="聞いたこと">` に二択ごと `<li data-id><button>`。中は 問い・`N 人 · 残り時間`・多かった方
+- 形: マイページの中身は `div.mypage` にまとめる (見出し `h2` は 0.75rem・太字・`--muted`)。`<ul aria-label="聞いたこと">` に二択ごと `<li data-id><button class="mini">`
+- `.mini`: 白い小さなカード (`--surface` の地・2px の `--ink` の枠・角 `--r-btn`)。中は 問い (`.body`、太字) と下の行 `.st` (左に `N 人 · 残り時間` の `.meta` (`--faint`)、右に多かった方の選択肢を色の字で `.win`)。票を入れた二択の `<li>` も `.mini`
 - 残り時間: 過ぎていれば「締め切り」、1 時間未満は「あと N 分」、ほかは「あと N 時間」(切り捨て)
 - 状態: 開くたびに読み直す。読み込み中は「読み込み中…」、読めなければサーバーの文を `role="alert"`
 
