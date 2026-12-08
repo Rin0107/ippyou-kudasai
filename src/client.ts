@@ -11,6 +11,12 @@ export class ApiError extends Error {
   }
 }
 
+/** 画面に出す失敗の文。人に伝える理由がある失敗 (400・403・409・429) はサーバーの文、
+ * 道がない・サーバーが壊れた (404・5xx)・通信の失敗は fallback。 */
+export function friendly(e: unknown, fallback: string): string {
+  return e instanceof ApiError && [400, 403, 409, 429].includes(e.status) ? e.message : fallback;
+}
+
 const ErrorBody = z.object({ error: z.string() });
 
 export async function call<T>(
