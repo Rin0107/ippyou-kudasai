@@ -44,8 +44,8 @@ test("マイページを開くたびに 聞いたこと と 答えたこと を�
   expect(w.calls.filter((c) => c === "GET voted")).toHaveLength(2);
 });
 
-test("読めなければサーバーの文を出す", async () => {
-  w.routes.voted = () => [500, { error: "いまは読めません" }];
+test("理由のある失敗 (429) ならサーバーの文を出す", async () => {
+  w.routes.voted = () => [429, { error: "いまは読めません" }];
   const el = await render();
   await tab(el, "マイページ");
   expect(section(el, "マイページ")?.querySelector('[role="alert"]')?.textContent).toBe("いまは読めません");
@@ -87,7 +87,7 @@ test("票を入れた二択がなくても、見出しと聞いたことは出�
 });
 
 test("設定: ログアウトに失敗したらサーバーの文を出し、マイページのまま", async () => {
-  w.routes["auth/logout"] = () => [500, { error: "いまはできません" }];
+  w.routes["auth/logout"] = () => [429, { error: "いまはできません" }];
   const el = await render();
   await tab(el, "マイページ");
   const s = section(el, "マイページ")?.querySelector('[aria-label="設定"]') as HTMLElement;
