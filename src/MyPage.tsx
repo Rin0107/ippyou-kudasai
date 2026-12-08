@@ -82,22 +82,24 @@ function Settings({ onSignedOut }: { onSignedOut: () => void }) {
   return (
     <div aria-label="設定" className="settings">
       <h2>{"設定"}</h2>
-      <span className="passkey">{"パスキーでログイン中"}</span>
-      <button type="button" onClick={() => setOpen("terms")}>
-        {"利用規約"}
-      </button>
-      <button type="button" onClick={() => setOpen("privacy")}>
-        {"プライバシーポリシー"}
-      </button>
-      <button type="button" onClick={() => setOpen("contact")}>
-        {"お問い合わせ"}
-      </button>
-      <button type="button" onClick={() => run(api.logout)}>
-        {"ログアウト"}
-      </button>
-      <button type="button" className="danger" onClick={remove}>
-        {"アカウントを削除"}
-      </button>
+      <div className="rows">
+        <span className="passkey">{"パスキーでログイン中"}</span>
+        <button type="button" onClick={() => setOpen("terms")}>
+          {"利用規約"}
+        </button>
+        <button type="button" onClick={() => setOpen("privacy")}>
+          {"プライバシーポリシー"}
+        </button>
+        <button type="button" onClick={() => setOpen("contact")}>
+          {"お問い合わせ"}
+        </button>
+        <button type="button" onClick={() => run(api.logout)}>
+          {"ログアウト"}
+        </button>
+        <button type="button" className="danger" onClick={remove}>
+          {"アカウントを削除"}
+        </button>
+      </div>
       {error && <span role="alert">{error}</span>}
       {open === "contact" && <ContactDialog onClose={() => setOpen(null)} />}
       {(open === "terms" || open === "privacy") && <LegalDialog kind={open} onClose={() => setOpen(null)} />}

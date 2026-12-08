@@ -556,18 +556,16 @@ button {
   min-height: 3rem;
   display: flex;
   align-items: center;
+  padding: 0 1rem;
+  font-size: 0.875rem;
 }
 .settings button {
   min-height: 3rem;
   text-align: start;
 }
-.settings .danger {
-  color: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  .settings .danger {
-    color: #ff8a80;
-  }
+/* 消すなど戻せない操作の字 (アカウントを削除) */
+.danger {
+  color: var(--danger);
 }
 
 .lead {
