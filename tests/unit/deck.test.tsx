@@ -58,11 +58,13 @@ test("票の通信そのものが失敗したら、カードに「票を送れ�
   expect((button(c, "黒") as HTMLButtonElement).disabled).toBe(false);
 });
 
-test("deck を読めなければサーバーの文を出し、「もう一度さがす」で読み直せる", async () => {
+test("deck が 5xx なら「読み込めませんでした」を出し (サーバーの文は出さない)、「もう一度さがす」で読み直せる", async () => {
   w.routes.deck = () => [500, { error: "いまは読めません" }];
   const el = await render();
   const s = section(el, "答える") as HTMLElement;
-  expect(s.querySelector('[role="alert"]')?.textContent).toBe("いまは読めません");
+  expect(s.querySelector('[role="alert"]')?.textContent).toBe(
+    "読み込めませんでした。少しおいて、もう一度さがしてください",
+  );
   w.routes.deck = () => [200, { questions: [] }];
   await click(button(s, "もう一度さがす"));
   expect(s.textContent).toContain("いまは二択がありません");
@@ -73,7 +75,9 @@ test("deck の通信そのものが失敗したら「読み込めませんでし
     throw new TypeError("network");
   };
   const el = await render();
-  expect(section(el, "答える")?.querySelector('[role="alert"]')?.textContent).toBe("読み込めませんでした");
+  expect(section(el, "答える")?.querySelector('[role="alert"]')?.textContent).toBe(
+    "読み込めませんでした。少しおいて、もう一度さがしてください",
+  );
 });
 
 test("その他のメニューは、もう一度押すか外を押すと閉じる", async () => {
