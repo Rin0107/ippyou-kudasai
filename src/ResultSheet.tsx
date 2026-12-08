@@ -1,8 +1,6 @@
 // 結果のシート: マイページで自分の二択を押すと下から出る。A・B の割合と人数、「こっちにした」で締める、この二択を消す。
 import { useState } from "react";
-import { api, ApiError, type Choice, type MyQuestion } from "./client";
-
-const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+import { api, friendly, type Choice, type MyQuestion } from "./client";
 
 /** 割合 (四捨五入の %)。票がなければ 0%。 */
 export function percent(n: number, total: number): number {
@@ -32,7 +30,7 @@ export function ResultSheet({
     try {
       await f();
     } catch (e) {
-      setError(message(e, fallback));
+      setError(friendly(e, fallback));
     } finally {
       setSending(false);
     }

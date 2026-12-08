@@ -2,8 +2,8 @@
 // 聞いたことは問い・人数・残り時間と、票が多かった方の選択肢をそのまま色付きで
 // (A は .choice-a、B は .choice-b。色の帯や棒は置かない)。
 // 下に設定 (パスキー・規約・ポリシー・お問い合わせ・ログアウト・アカウントを削除)。言葉は決まった名前だけ。
-import { useEffect, useState } from "react";
-import { api, ApiError, type Choice, type MyQuestion, type VotedQuestion } from "./client";
+import { useCallback, useEffect, useState } from "react";
+import { api, friendly, type Choice, type MyQuestion, type VotedQuestion } from "./client";
 import { LegalDialog, type LegalKind } from "./Legal";
 import { ResultSheet } from "./ResultSheet";
 
@@ -74,7 +74,7 @@ function Settings({ onSignedOut }: { onSignedOut: () => void }) {
   const [error, setError] = useState("");
   const run = (f: () => Promise<unknown>) => {
     setError("");
-    f().then(onSignedOut, (e: unknown) => setError(e instanceof ApiError ? e.message : "できませんでした"));
+    f().then(onSignedOut, (e: unknown) => setError(friendly(e, "できませんでした")));
   };
   const remove = () => {
     if (confirm("アカウントと、聞いた二択・入れた票を全部消しますか?")) run(api.deleteAccount);
@@ -127,13 +127,19 @@ export function MyPage({
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  useEffect(() => {
-    // この画面はマイページのタブを開くたびに描き直される (Home)。そのたびに両方を読む
+  // この画面はマイページのタブを開くたびに描き直される (Home)。そのたびに両方を読む。
+  // 失敗したら「もう一度」からも呼ぶ
+  const load = useCallback(() => {
     Promise.all([api.mine(), api.voted()]).then(
-      ([questions, voted]) => setMine({ questions, voted, now: Date.now() }),
-      (e: unknown) => setError(e instanceof ApiError ? e.message : "読み込めませんでした"),
+      ([questions, voted]) => {
+        setError(null);
+        setMine({ questions, voted, now: Date.now() });
+      },
+      (e: unknown) => setError(friendly(e, "読み込めませんでした")),
     );
   }, []);
+
+  useEffect(load, [load]);
 
   // 聞いた直後の知らせ: どの状態でも最初に置く (体験の核「票を返すと自分のが先に回る」)
   const notice = asked && (
@@ -152,6 +158,16 @@ export function MyPage({
         {notice}
         <div className="mypage">
           <p role="alert">{error}</p>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => {
+              setError(null);
+              load();
+            }}
+          >
+            {"もう一度"}
+          </button>
           {settings}
         </div>
       </>

@@ -1,7 +1,7 @@
 // 聞くの画面: 迷っていること (30 字)・A と B (15 字)・時間 (1・6・24 時間) だけで二択を投げる。
 // 送る前に、個人が分かる文 (src/pii.ts) を端末で止める (サーバーも同じ関数で止める)。
 import { useState, type FormEvent } from "react";
-import { api, ApiError } from "./client";
+import { api, friendly } from "./client";
 import { findPersonalInfo } from "./pii";
 
 const HOURS = [1, 6, 24] as const;
@@ -37,7 +37,7 @@ export function AskForm({ onAsked }: { onAsked: () => void }) {
       setHours(1);
       onAsked();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "送れませんでした");
+      setError(friendly(err, "送れませんでした"));
     } finally {
       setSending(false);
     }
