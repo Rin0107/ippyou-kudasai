@@ -6,8 +6,10 @@ import { findPersonalInfo } from "./pii";
 
 const HOURS = [1, 6, 24] as const;
 type Hours = (typeof HOURS)[number];
+// サーバーが「聞いている二択は 5 つまで」で止めたときだけ、マイページへの道を出す
+const LIMIT = "聞いている二択は 5 つまで";
 
-export function AskForm({ onAsked }: { onAsked: () => void }) {
+export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: () => void }) {
   const [body, setBody] = useState("");
   const [a, setA] = useState("");
   const [b, setB] = useState("");
@@ -97,6 +99,14 @@ export function AskForm({ onAsked }: { onAsked: () => void }) {
         ))}
       </fieldset>
       {error && <p role="alert">{error}</p>}
+      {error?.startsWith(LIMIT) && (
+        <>
+          <p>マイページで締めるか消すと、また聞けます</p>
+          <button type="button" className="ghost" onClick={onMyPage}>
+            マイページへ
+          </button>
+        </>
+      )}
       <button type="submit" className="go" disabled={!ready || sending}>
         {"聞く"}
       </button>

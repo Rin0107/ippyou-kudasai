@@ -22,6 +22,7 @@ export function Home({ onSignedOut }: { onSignedOut: () => void }) {
               setAsked(true);
               setTab("マイページ");
             }}
+            onMyPage={() => setTab("マイページ")}
           />
         )}
         {tab === "マイページ" && (
