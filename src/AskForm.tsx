@@ -1,6 +1,6 @@
 // 聞くの画面: 迷っていること (30 字)・A と B (15 字)・時間 (1・6・24 時間) だけで二択を投げる。
 // 送る前に、個人が分かる文 (src/pii.ts) を端末で止める (サーバーも同じ関数で止める)。
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, friendly } from "./client";
 import { findPersonalInfo } from "./pii";
 
@@ -26,12 +26,18 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
   }, []);
 
   // Enter で次の欄へ (日本語の変換中の Enter は変換を決めるだけ)
-  const toNext = (next: RefObject<HTMLInputElement | null>) => (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      next.current?.focus();
-    }
-  };
+  function toNext(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    const next =
+      e.currentTarget === bodyRef.current
+        ? aRef.current
+        : e.currentTarget === aRef.current
+          ? bRef.current
+          : null;
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+  }
 
   const ready = body.trim() !== "" && a.trim() !== "" && b.trim() !== "";
 
@@ -68,7 +74,7 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
         <input
           id="ask-body"
           ref={bodyRef}
-          onKeyDown={toNext(aRef)}
+          onKeyDown={toNext}
           aria-label="迷っていること"
           placeholder="黒のコートか、紺のコートか"
           maxLength={30}
@@ -85,7 +91,7 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
           <input
             id="ask-a"
             ref={aRef}
-            onKeyDown={toNext(bRef)}
+            onKeyDown={toNext}
             className="a"
             aria-label="A"
             placeholder="黒"
