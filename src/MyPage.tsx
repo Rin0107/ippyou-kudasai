@@ -2,12 +2,14 @@
 // 聞いたことは問い・人数・残り時間と、票が多かった方の選択肢をそのまま色付きで
 // (A は .choice-a、B は .choice-b。色の帯や棒は置かない)。
 // 下に設定 (パスキー・規約・ポリシー・お問い合わせ・ログアウト・アカウントを削除)。言葉は決まった名前だけ。
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, friendly, type Choice, type MyQuestion, type VotedQuestion } from "./client";
 import { LegalDialog, type LegalKind } from "./Legal";
 import { ResultSheet } from "./ResultSheet";
 
 const MINUTE = 60_000;
+/** マイページを開いているあいだの読み直しの間隔 */
+const REFRESH_MS = 30_000;
 
 /** 締め切りまでの時間。過ぎていれば「締め切り」、1 時間未満は「あと N 分」、ほかは「あと N 時間」(切り捨て)。 */
 export function remaining(closesAt: number, now: number): string {
@@ -129,19 +131,34 @@ export function MyPage({
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
+  // 一度でも読めたか。読み直しの失敗では、出ている一覧を消さない (alert は最初の読み込みの失敗だけ)
+  const loaded = useRef(false);
+
   // この画面はマイページのタブを開くたびに描き直される (Home)。そのたびに両方を読む。
   // 失敗したら「もう一度」からも呼ぶ
   const load = useCallback(() => {
     Promise.all([api.mine(), api.voted()]).then(
       ([questions, voted]) => {
+        loaded.current = true;
         setError(null);
         setMine({ questions, voted, now: Date.now() });
       },
-      (e: unknown) => setError(friendly(e, "読み込めませんでした")),
+      (e: unknown) => {
+        if (!loaded.current) setError(friendly(e, "読み込めませんでした"));
+      },
     );
   }, []);
 
-  useEffect(load, [load]);
+  // 開いているあいだは 30 秒ごとに読み直し、票が増えるのが見える (docs/runbook.md)。
+  // 画面が隠れているあいだは読まない。タブを移ると MyPage が消えて止まる
+  useEffect(() => {
+    load();
+    const t = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      load();
+    }, REFRESH_MS);
+    return () => clearInterval(t);
+  }, [load]);
 
   // 聞いた直後の知らせ: どの状態でも最初に置く (体験の核「票を返すと自分のが先に回る」)
   const notice = asked && (
