@@ -38,7 +38,7 @@ function Lead({ q }: { q: MyQuestion }) {
 
 function Voted({ q }: { q: VotedQuestion }) {
   return (
-    <li data-id={q.id}>
+    <li data-id={q.id} className="mini">
       <span className="body">{q.body}</span>
       <span className="meta">
         <span className={`choice-${q.mine}`}>{`あなた: ${label(q, q.mine)}`}</span>
@@ -111,7 +111,15 @@ interface Loaded {
   now: number;
 }
 
-export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
+export function MyPage({
+  onSignedOut,
+  asked,
+  onAnswer,
+}: {
+  onSignedOut: () => void;
+  asked: boolean;
+  onAnswer: () => void;
+}) {
   // 読めた時刻 (now) も一緒に持つ。残り時間はその時刻から数える (描くたびに時計を読まない)
   const [mine, setMine] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -125,20 +133,35 @@ export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
     );
   }, []);
 
+  // 聞いた直後の知らせ: どの状態でも最初に置く (体験の核「票を返すと自分のが先に回る」)
+  const notice = asked && (
+    <div className="notice" role="status">
+      <p>{"聞きました。ほかの人に票を返すと、あなたの二択が先に回ります"}</p>
+      <button type="button" className="go" onClick={onAnswer}>
+        {"答えにいく"}
+      </button>
+    </div>
+  );
   // 設定は一覧が読めなくても出す (ログアウト・削除はいつでもできる)
   const settings = <Settings onSignedOut={onSignedOut} />;
   if (error)
     return (
       <>
-        <p role="alert">{error}</p>
-        {settings}
+        {notice}
+        <div className="mypage">
+          <p role="alert">{error}</p>
+          {settings}
+        </div>
       </>
     );
   if (mine === null)
     return (
       <>
-        <p>{"読み込み中…"}</p>
-        {settings}
+        {notice}
+        <div className="mypage">
+          <p>{"読み込み中…"}</p>
+          {settings}
+        </div>
       </>
     );
   const opened = mine.questions.find((q) => q.id === openId);
@@ -152,38 +175,45 @@ export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
   };
   return (
     <>
-      <h2>{"票を入れた二択"}</h2>
-      <ul aria-label="票を入れた二択" className="asked voted">
-        {mine.voted.map((q) => (
-          <Voted key={q.id} q={q} />
-        ))}
-      </ul>
-      <h2>{"聞いたこと"}</h2>
-      <ul aria-label="聞いたこと" className="asked">
-        {mine.questions.map((q) => (
-          <li key={q.id} data-id={q.id}>
-            <button type="button" onClick={() => setOpenId(q.id)}>
-              <span className="body">{q.body}</span>
-              <span className="meta">
-                {`${q.votesA + q.votesB} 人`}
-                {" · "}
-                {remaining(q.closesAt, mine.now)}
-              </span>
-              <Lead q={q} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {opened && (
-        <ResultSheet
-          key={opened.id}
-          q={opened}
-          onClose={() => setOpenId(null)}
-          onDecided={(c) => decided(opened.id, c)}
-          onDeleted={() => deleted(opened.id)}
-        />
-      )}
-      {settings}
+      {notice}
+      <div className="mypage">
+        <h2>{"票を入れた二択"}</h2>
+        <ul aria-label="票を入れた二択" className="asked voted">
+          {mine.voted.map((q) => (
+            <Voted key={q.id} q={q} />
+          ))}
+        </ul>
+        <h2>{"聞いたこと"}</h2>
+        <ul aria-label="聞いたこと" className="asked">
+          {mine.questions.map((q) => (
+            <li key={q.id} data-id={q.id}>
+              <button type="button" className="mini" onClick={() => setOpenId(q.id)}>
+                <span className="body">{q.body}</span>
+                <span className="st">
+                  <span className="meta">
+                    {`${q.votesA + q.votesB} 人`}
+                    {" · "}
+                    {remaining(q.closesAt, mine.now)}
+                  </span>
+                  <span className="win">
+                    <Lead q={q} />
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {opened && (
+          <ResultSheet
+            key={opened.id}
+            q={opened}
+            onClose={() => setOpenId(null)}
+            onDecided={(c) => decided(opened.id, c)}
+            onDeleted={() => deleted(opened.id)}
+          />
+        )}
+        {settings}
+      </div>
     </>
   );
 }
