@@ -111,7 +111,15 @@ interface Loaded {
   now: number;
 }
 
-export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
+export function MyPage({
+  onSignedOut,
+  asked,
+  onAnswer,
+}: {
+  onSignedOut: () => void;
+  asked: boolean;
+  onAnswer: () => void;
+}) {
   // 読めた時刻 (now) も一緒に持つ。残り時間はその時刻から数える (描くたびに時計を読まない)
   const [mine, setMine] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -125,11 +133,21 @@ export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
     );
   }, []);
 
+  // 聞いた直後の知らせ: どの状態でも最初に置く (体験の核「票を返すと自分のが先に回る」)
+  const notice = asked && (
+    <div className="notice" role="status">
+      <p>{"聞きました。ほかの人に票を返すと、あなたの二択が先に回ります"}</p>
+      <button type="button" className="go" onClick={onAnswer}>
+        {"答えにいく"}
+      </button>
+    </div>
+  );
   // 設定は一覧が読めなくても出す (ログアウト・削除はいつでもできる)
   const settings = <Settings onSignedOut={onSignedOut} />;
   if (error)
     return (
       <>
+        {notice}
         <p role="alert">{error}</p>
         {settings}
       </>
@@ -137,6 +155,7 @@ export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
   if (mine === null)
     return (
       <>
+        {notice}
         <p>{"読み込み中…"}</p>
         {settings}
       </>
@@ -152,6 +171,7 @@ export function MyPage({ onSignedOut }: { onSignedOut: () => void }) {
   };
   return (
     <>
+      {notice}
       <h2>{"票を入れた二択"}</h2>
       <ul aria-label="票を入れた二択" className="asked voted">
         {mine.voted.map((q) => (
