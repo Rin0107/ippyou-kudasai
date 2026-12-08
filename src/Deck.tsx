@@ -1,7 +1,7 @@
 // 答えるの画面: 1 画面に 1 枚のカード。上にスワイプで次 (scroll-snap、src/style.css の .deck と .card)。
 // 押すだけで票を入れ、そのカードに割合と人数を出す。補足は経過時間だけ (理由の欄は置かない)。
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, type Choice, type PublicQuestion } from "./client";
+import { api, ApiError, friendly, type Choice, type PublicQuestion } from "./client";
 
 const MINUTE = 60_000;
 
@@ -12,8 +12,6 @@ export function ago(createdAt: number, now: number): string {
   if (min < 60) return `${min} 分前`;
   return `${Math.floor(min / 60)} 時間前`;
 }
-
-const message = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
 /** カードの右上の「その他」(⋯)。開くと「通報する」だけの小さなメニュー。外を押すと閉じる。 */
 function More({ onReport }: { onReport: () => void }) {
@@ -71,7 +69,11 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
       setTally(await api.vote(q.id, choice));
       setMine(choice);
     } catch (e) {
-      setError(message(e, "票を送れませんでした"));
+      setError(
+        e instanceof ApiError && e.status === 404
+          ? "この二択はもう締め切られました"
+          : friendly(e, "票を送れませんでした"),
+      );
     } finally {
       setSending(false);
     }
@@ -84,7 +86,7 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
       await api.report(q.id);
       onReported(q.id);
     } catch (e) {
-      setError(message(e, "通報を送れませんでした"));
+      setError(friendly(e, "通報を送れませんでした"));
     }
   }
 
@@ -125,6 +127,8 @@ export function Deck() {
   // 読めた時刻 (now) も一緒に持つ。経過時間はその時刻から数える (描くたびに時計を読まない)
   const [deck, setDeck] = useState<{ questions: PublicQuestion[]; now: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 今いるカードの番号 (右端の点の .on)。.deck のスクロール位置から 1 枚分ずつ数える
+  const [at, setAt] = useState(0);
 
   const fetchDeck = useCallback(() => {
     api.deck().then(
@@ -132,7 +136,7 @@ export function Deck() {
         setError(null);
         setDeck({ questions, now: Date.now() });
       },
-      (e: unknown) => setError(message(e, "読み込めませんでした")),
+      (e: unknown) => setError(friendly(e, "読み込めませんでした。少しおいて、もう一度さがしてください")),
     );
   }, []);
 
@@ -166,10 +170,23 @@ export function Deck() {
       </div>
     );
   return (
-    <div className="deck">
-      {deck.questions.map((q) => (
-        <Card key={q.id} q={q} now={deck.now} onReported={drop} />
-      ))}
+    <div className="deck-wrap">
+      <div
+        className="deck"
+        onScroll={(e) => {
+          const d = e.currentTarget;
+          if (d.clientHeight > 0) setAt(Math.round(d.scrollTop / d.clientHeight));
+        }}
+      >
+        {deck.questions.map((q) => (
+          <Card key={q.id} q={q} now={deck.now} onReported={drop} />
+        ))}
+      </div>
+      <div className="dots" aria-hidden="true">
+        {deck.questions.map((q, i) => (
+          <i key={q.id} className={i === at ? "on" : undefined} />
+        ))}
+      </div>
     </div>
   );
 }
