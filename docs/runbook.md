@@ -8,6 +8,11 @@
 - 本番: `wk deploy` (工場がやる)。`npm run bundle` の `dist/` と `bundle/worker.js` と `migrations/` を deploy ブランチに置き、Cloudflare (Workers Builds) が版固定の wrangler で `d1 migrations apply` と `deploy` をする
 - 鍵はこのマシンにも repo にも置かない。D1 の database_id と ORIGIN は秘密ではない (wk が本番の wrangler.jsonc に書く)
 
+## 読む回数
+
+- マイページは 30 秒ごとに mine・voted を読む (1 人 1 時間 240 回)。開いているあいだだけで、画面が隠れているとき (`document.visibilityState === "hidden"`)・ほかのタブに移ったときは読まない (`src/MyPage.tsx` の `REFRESH_MS`)
+- 読み直しの失敗は画面に出さない (出ている一覧はそのまま)。最初の読み込みの失敗だけ「読み込めませんでした」と「もう一度」
+
 ## 失敗の種類と扱い
 
 | 失敗                         | 利用者に見えるもの                                                                                                  | 確かめ方                                                       |
