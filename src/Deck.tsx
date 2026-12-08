@@ -98,6 +98,7 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
       <button
         type="button"
         data-choice={choice}
+        aria-label={`${choice === "a" ? "A" : "B"}: ${label}`}
         className={done && mine === choice ? "mine" : undefined}
         disabled={done || sending}
         aria-pressed={done ? mine === choice : undefined}
@@ -118,6 +119,10 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
       {option("a", q.a, pa)}
       {option("b", q.b, total > 0 ? 100 - pa : 0)}
       {done && <p className="total">{`${total} 人`}</p>}
+      {/* 割合は色の塗りで見せるので、読み上げにも結果を伝える (最初から置き、押したら中身が入る) */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {done ? `${q.a} ${pa}%・${q.b} ${total > 0 ? 100 - pa : 0}%・${total} 人` : ""}
+      </p>
       {error && <p role="alert">{error}</p>}
     </article>
   );

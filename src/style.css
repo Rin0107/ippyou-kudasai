@@ -651,3 +651,13 @@ button {
   padding: 3rem 1rem;
   color: var(--muted);
 }
+
+/* 画面には出さず、読み上げだけに伝える (カードの結果の [role="status"]) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
