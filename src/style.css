@@ -213,6 +213,9 @@ button {
   padding: 0.75rem;
   font-size: 0.875rem;
 }
+.notice:empty {
+  display: none;
+}
 [role="alert"] {
   color: var(--danger);
 }
@@ -232,15 +235,72 @@ button {
   font-weight: bold;
 }
 .ask .count {
-  color: GrayText;
-  font-size: 0.875rem;
+  font-size: 0.6875rem;
+  color: var(--faint);
+  text-align: right;
+}
+/* A と B は横に並べ、間に「か」。A の欄は朱、B は青緑の枠 */
+.vs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.375rem;
+  align-items: end;
+}
+.vs b {
+  font-size: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.field input.a {
+  border-color: var(--a);
+}
+.field input.b {
+  border-color: var(--b);
+}
+/* 時間のチップ: ラジオは見えなくし、label を押す */
+.chips input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
 }
 /* 答えるの画面: 1 画面に 1 枚。上にスワイプで次のカードに 1 枚ずつ止まる。
    高さは画面から 見出し・余白・下のタブ (3rem) の分を引いたもの */
+.deck-wrap {
+  position: relative;
+}
+/* 答えるの上の一行: 返した票の数と「あなたの二択が先に回ります」 */
+.gave {
+  margin: 0 0 0.5rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  text-align: center;
+}
 .deck {
-  height: calc(100dvh - 7rem);
+  height: calc(100dvh - 8.5rem);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
+}
+/* 右端の真ん中に、カード 1 枚に点 1 つ。今のカードは墨の縦長 */
+.dots {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dots i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.dots i.on {
+  background: var(--ink);
+  height: 12px;
+  border-radius: 2px;
 }
 .card {
   height: 100%;
@@ -363,6 +423,9 @@ button {
   text-align: right;
   margin: 0;
 }
+.card .next {
+  align-self: center;
+}
 /* はじめの画面: 縦に並べ、押せない見本のカードを 1 枚 */
 .welcome {
   display: grid;
@@ -404,17 +467,40 @@ button {
   display: grid;
   gap: 0.5rem;
 }
-.asked button {
+/* マイページの一覧の 1 つ: 白い小さなカード。問い (.body) と、下の行 (.st: 人数と残り時間・多かった方) */
+.mini {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
   width: 100%;
-  min-width: 0;
-  display: grid;
-  gap: 0.25rem;
   text-align: start;
-  padding: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  padding: 0.625rem 0.75rem;
+}
+.mini .body {
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.mini .st {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+}
+.mini .meta {
+  color: var(--faint);
+}
+.mypage h2 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 1rem 0 0.5rem;
 }
 .asked .meta,
 .asked .none {
-  color: GrayText;
+  color: var(--faint);
 }
 .asked .lead {
   font-weight: bold;
@@ -430,29 +516,64 @@ button {
   padding: 0.75rem;
   min-width: 0;
 }
+/* 結果のシートのうしろを暗くする幕。押すとシートを閉じる */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: rgba(20, 20, 24, 0.45);
+}
 /* 結果のシート: 画面の下から出る。上の角を丸め、下は safe-area (ホームバー) の分だけ余白を足す */
 .sheet {
   position: fixed;
   inset: auto 0 0 0;
+  z-index: 4;
   max-height: 85dvh;
   overflow-y: auto;
-  background: Canvas;
-  color: CanvasText;
-  border-top: 1px solid GrayText;
-  border-radius: 1rem 1rem 0 0;
-  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  padding: 0.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
   display: grid;
   gap: 0.75rem;
-  z-index: 1;
+}
+/* シートの上の小さなつまみ */
+.grab {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  justify-self: center;
 }
 .sheet h2 {
   margin: 0;
 }
+/* A と B の行: 割合の幅まで .fill が満ちる (答えるのカードと同じ) */
 .sheet .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.5rem;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  padding: 0.625rem 0.75rem;
+}
+.sheet .row .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.22;
+}
+.sheet [data-choice="a"] .fill {
+  background: var(--a);
+}
+.sheet [data-choice="b"] .fill {
+  background: var(--b);
+}
+.sheet .row > *:not(.fill) {
+  position: relative;
 }
 .sheet .row button {
   grid-column: 1 / -1;
@@ -483,22 +604,20 @@ button {
   min-height: 3rem;
   display: flex;
   align-items: center;
+  padding: 0 1rem;
+  font-size: 0.875rem;
 }
 .settings button {
   min-height: 3rem;
   text-align: start;
 }
-.settings .danger {
-  color: #c62828;
-}
-@media (prefers-color-scheme: dark) {
-  .settings .danger {
-    color: #ff8a80;
-  }
+/* 消すなど戻せない操作の字 (アカウントを削除) */
+.danger {
+  color: var(--danger);
 }
 
 .lead {
-  color: GrayText;
+  color: var(--faint);
 }
 
 /* 同意の画面: 規約は行の一覧、チェック、主のボタン */
@@ -534,4 +653,24 @@ button {
   accent-color: var(--ink);
   width: 1.25rem;
   height: 1.25rem;
+}
+
+/* 空のとき (答えるに二択がない): 一言と、次にする「聞いてみる」(.go) を真ん中に */
+.empty {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--muted);
+}
+
+/* 画面には出さず、読み上げだけに伝える (カードの結果の [role="status"]) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
