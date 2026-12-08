@@ -90,8 +90,11 @@
 ### 聞くのフォーム
 
 - 役目: 二択を 10 秒で投げる。`src/AskForm.tsx` の `AskForm` (下のタブ「聞く」の `<section aria-label="聞く">` の中)
-- 形: `<form class="ask">` に 迷っていること (30 字)・A (15 字)・B (15 字) の 3 つの入力欄と、それぞれの前に見える `<label for>` (「迷っていること」「A」「B」。A と B の label は `.choice-a`・`.choice-b` の色、太字)、例の文 (placeholder: 「黒のコートか、紺のコートか」「黒」「紺」)、迷っていることの下に残りの字数 `あと N 字` (`.count`、`--muted`・0.875rem。サロゲートペアも 1 字) と、`<fieldset aria-label="時間">` の 1・6・24 時間のラジオ (初めは 1 時間)、`聞く` ボタン。ひとことの欄は置かない
-- 見た目: 入力欄は `width: 100%; min-width: 0` で画面の幅に収める (360px でもはみ出さない)。全体は `box-sizing: border-box`
+- 形: `<form class="ask">` に、上から 迷っていること (30 字) の `.field`・A と B の `.vs`・時間のチップ `.chips`・失敗の `role="alert"`・`聞く` (`.go`)。ひとことの欄は置かない
+- 入力 `.field`: 見出しの `<label for>` と入力欄を 1 つの `<div class="field">` に入れる。迷っていることの `.field` は下に残りの字数 `あと N 字` (`.count`、0.6875rem・`--faint`・右寄せ。サロゲートペアも 1 字)。例の文 (placeholder) は「黒のコートか、紺のコートか」「黒」「紺」
+- A か B `.vs`: A (15 字) と B (15 字) の `.field` を `minmax(0, 1fr) auto minmax(0, 1fr)` の grid で横に並べ (間 0.375rem・下揃え)、間に `<b aria-hidden="true">か</b>` (0.75rem)。A の label は `.choice-a`・入力欄は `.a` で枠が `--a`。B は `.choice-b`・`.b` で枠が `--b`
+- 時間 `.chips`: `<fieldset aria-label="時間" class="chips">` に 1・6・24 時間の `<label>` (初めは 1 時間)。選んでいる時間の label に `.on`。中のラジオは残して見えなくする (`position: absolute; opacity: 0`、1px)
+- 見た目: 入力欄は `width: 100%; min-width: 0` で画面の幅に収める (360px でもはみ出さない)。全体は `box-sizing: border-box`。`聞く` は主のボタン `.go`
 - 操作: 3 つの欄がどれも空白だけでなくなるまで `聞く` は押せない。送っているあいだも押せない。送れたら入力を空にしてマイページへ
 - 失敗: 個人が分かる文は送らずに `個人が分かることは書けません (種類)`、サーバーが断ったらその文を `role="alert"` に出す。入力は残す
 
@@ -100,6 +103,7 @@
 - 役目: 答えるの画面で、ほかの人の二択を 1 画面に 1 枚ずつ見せて押してもらう。`src/Deck.tsx` の `Deck` (下のタブ「答える」の中)
 - 形: `<div class="deck">` に二択ごと `<article class="card" data-id>`。中は上から 右上の `⋯` (`.more`)・`<h2>` (迷っていること、1.125rem・太さ 700)・その直下に `<span class="ago">` (経過時間、0.6875rem・`--faint`)・A と B のボタン (押したあとは各ボタンの右端に割合 `.pct` を重ねる)・人数 `.total` (0.6875rem・`--faint`・右寄せ)・失敗の `role="alert"`。理由やひとことの欄は置かない
 - 見た目 (見本の形): `--surface` の地・2px の `--ink` の枠・角 `--r-card`・影 `--shadow-card`。問いの直下に経過時間 (`--faint`)。A と B のボタン (`data-choice="a"` / `"b"`) は 2px の `--ink` の枠・角 `--r-btn`・太さ 700・地は `--surface`。押すまでは字だけ。押したら両方のボタンの中に割合の幅の `.fill` (`aria-hidden`、A は `--a`、B は `--b` を不透明度 0.22 で左から敷く。0.5 秒で満ちる・`prefers-reduced-motion` では動かさない)。押した方は `.mine` で枠がその色になる。押せなくなっても薄くしない (`opacity: 1`)。右端に今どのカードかの位置の点 `.dots` (`--dot`、今のカードは `--ink` の縦長)
+- 位置の点: `.deck` と並べて `<div class="deck-wrap">` (`position: relative`) に入れた `<div class="dots" aria-hidden="true">`。カード 1 枚に `<i>` 1 つ、右端 (0.25rem) の真ん中に縦に 4px 間隔で並べる。点は 4px の丸で `--dot`。今のカードの点は `.on` で `--ink`・高さ 12px・角 2px。`.deck` のスクロール位置を 1 枚分 (`clientHeight`) で割って四捨五入した番号が今のカード
 - 並び: `.deck` は画面の高さから見出しと下のタブの分を引いた高さで縦にスクロールし、`scroll-snap-type: y mandatory`。`.card` は `.deck` の高さいっぱいで `scroll-snap-align: start; scroll-snap-stop: always` (上にスワイプで 1 枚ずつ止まる)
 - 経過時間: 1 分未満「いま」、60 分未満「N 分前」、ほかは「N 時間前」(切り捨て)
 - 操作: A か B を押すと票を送る。送れたら各ボタンの右端に重ねて割合 (`.pct`、四捨五入・太さ 800・押せない) と、下に人数 (`N 人`)。両方のボタンを押せなくし、押した方に `aria-pressed="true"`
