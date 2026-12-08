@@ -413,6 +413,9 @@ button {
   text-align: right;
   margin: 0;
 }
+.card .next {
+  align-self: center;
+}
 /* はじめの画面: 縦に並べ、押せない見本のカードを 1 枚 */
 .welcome {
   display: grid;

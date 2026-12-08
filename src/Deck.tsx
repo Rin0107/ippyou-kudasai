@@ -56,7 +56,18 @@ function More({ onReport }: { onReport: () => void }) {
   );
 }
 
-function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReported: (id: string) => void }) {
+function Card({
+  q,
+  now,
+  next,
+  onReported,
+}: {
+  q: PublicQuestion;
+  now: number;
+  /** 次のカードの id。最後のカードなら null */
+  next: string | null;
+  onReported: (id: string) => void;
+}) {
   const [mine, setMine] = useState<Choice | null>(null);
   const [tally, setTally] = useState<{ a: number; b: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +130,20 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
       {option("a", q.a, pa)}
       {option("b", q.b, total > 0 ? 100 - pa : 0)}
       {done && <p className="total">{`${total} 人`}</p>}
+      {/* スワイプに気づかない人への手がかり。押すと次のカードへ滑らかに動く */}
+      {done && next !== null && (
+        <button
+          type="button"
+          className="link next"
+          onClick={() =>
+            document
+              .querySelector(`article.card[data-id="${CSS.escape(next)}"]`)
+              ?.scrollIntoView({ behavior: "smooth", block: "start" })
+          }
+        >
+          {"次へ"}
+        </button>
+      )}
       {/* 割合は色の塗りで見せるので、読み上げにも結果を伝える (最初から置き、押したら中身が入る) */}
       <p role="status" aria-live="polite" className="sr-only">
         {done ? `${q.a} ${pa}%・${q.b} ${total > 0 ? 100 - pa : 0}%・${total} 人` : ""}
@@ -188,8 +213,8 @@ export function Deck({ onAsk }: { onAsk: () => void }) {
           if (d.clientHeight > 0) setAt(Math.round(d.scrollTop / d.clientHeight));
         }}
       >
-        {deck.questions.map((q) => (
-          <Card key={q.id} q={q} now={deck.now} onReported={drop} />
+        {deck.questions.map((q, i) => (
+          <Card key={q.id} q={q} now={deck.now} next={deck.questions[i + 1]?.id ?? null} onReported={drop} />
         ))}
       </div>
       <div className="dots" aria-hidden="true">
