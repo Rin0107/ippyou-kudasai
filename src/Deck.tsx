@@ -123,7 +123,7 @@ function Card({ q, now, onReported }: { q: PublicQuestion; now: number; onReport
   );
 }
 
-export function Deck() {
+export function Deck({ onAsk }: { onAsk: () => void }) {
   // 読めた時刻 (now) も一緒に持つ。経過時間はその時刻から数える (描くたびに時計を読まない)
   const [deck, setDeck] = useState<{ questions: PublicQuestion[]; now: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -166,7 +166,12 @@ export function Deck() {
     return (
       <div className="empty">
         <p>{"いまは二択がありません"}</p>
-        {retry}
+        <button type="button" className="go" onClick={onAsk}>
+          {"聞いてみる"}
+        </button>
+        <button type="button" className="link" onClick={fetchDeck}>
+          {"もう一度さがす"}
+        </button>
       </div>
     );
   return (

@@ -15,7 +15,7 @@ export function Home({ onSignedOut }: { onSignedOut: () => void }) {
     <main className="home">
       <h1>一票ください</h1>
       <section aria-label={tab}>
-        {tab === "答える" && <Deck />}
+        {tab === "答える" && <Deck onAsk={() => setTab("聞く")} />}
         {tab === "聞く" && (
           <AskForm
             onAsked={() => {
@@ -28,6 +28,7 @@ export function Home({ onSignedOut }: { onSignedOut: () => void }) {
           <MyPage
             onSignedOut={onSignedOut}
             asked={asked}
+            onAsk={() => setTab("聞く")}
             onAnswer={() => {
               setAsked(false);
               setTab("答える");

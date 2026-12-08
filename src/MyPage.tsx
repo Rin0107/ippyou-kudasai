@@ -117,10 +117,12 @@ export function MyPage({
   onSignedOut,
   asked,
   onAnswer,
+  onAsk,
 }: {
   onSignedOut: () => void;
   asked: boolean;
   onAnswer: () => void;
+  onAsk: () => void;
 }) {
   // 読めた時刻 (now) も一緒に持つ。残り時間はその時刻から数える (描くたびに時計を読まない)
   const [mine, setMine] = useState<Loaded | null>(null);
@@ -221,6 +223,14 @@ export function MyPage({
             </li>
           ))}
         </ul>
+        {mine.questions.length === 0 && (
+          <>
+            <p className="none">{"まだ聞いていません"}</p>
+            <button type="button" className="go" onClick={onAsk}>
+              {"聞いてみる"}
+            </button>
+          </>
+        )}
         {opened && (
           <ResultSheet
             key={opened.id}
