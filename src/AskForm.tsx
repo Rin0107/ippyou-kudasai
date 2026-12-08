@@ -1,6 +1,6 @@
 // 聞くの画面: 迷っていること (30 字)・A と B (15 字)・時間 (1・6・24 時間) だけで二択を投げる。
 // 送る前に、個人が分かる文 (src/pii.ts) を端末で止める (サーバーも同じ関数で止める)。
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { api, friendly } from "./client";
 import { findPersonalInfo } from "./pii";
 
@@ -16,6 +16,22 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
   const [hours, setHours] = useState<Hours>(1);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const bodyRef = useRef<HTMLInputElement>(null);
+  const aRef = useRef<HTMLInputElement>(null);
+  const bRef = useRef<HTMLInputElement>(null);
+
+  // 聞くを開いたらすぐ打てる
+  useEffect(() => {
+    bodyRef.current?.focus();
+  }, []);
+
+  // Enter で次の欄へ (日本語の変換中の Enter は変換を決めるだけ)
+  const toNext = (next: RefObject<HTMLInputElement | null>) => (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      next.current?.focus();
+    }
+  };
 
   const ready = body.trim() !== "" && a.trim() !== "" && b.trim() !== "";
 
@@ -51,6 +67,8 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
         <label htmlFor="ask-body">迷っていること</label>
         <input
           id="ask-body"
+          ref={bodyRef}
+          onKeyDown={toNext(aRef)}
           aria-label="迷っていること"
           placeholder="黒のコートか、紺のコートか"
           maxLength={30}
@@ -66,6 +84,8 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
           </label>
           <input
             id="ask-a"
+            ref={aRef}
+            onKeyDown={toNext(bRef)}
             className="a"
             aria-label="A"
             placeholder="黒"
@@ -81,6 +101,7 @@ export function AskForm({ onAsked, onMyPage }: { onAsked: () => void; onMyPage: 
           </label>
           <input
             id="ask-b"
+            ref={bRef}
             className="b"
             aria-label="B"
             placeholder="紺"
