@@ -30,24 +30,23 @@
 
 ## API
 
-| 方法   | 道                           | 中身                                                                                                                                                          |
-| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/auth/register/options` | `{displayName?}` → `{challengeId, options}`                                                                                                                   |
-| POST   | `/api/auth/register/verify`  | `{challengeId, response}` → Cookie                                                                                                                            |
-| POST   | `/api/auth/login/options`    | → `{challengeId, options}`                                                                                                                                    |
-| POST   | `/api/auth/login/verify`     | `{challengeId, response}` → Cookie                                                                                                                            |
-| POST   | `/api/auth/logout`           | Cookie を消す                                                                                                                                                 |
-| GET    | `/api/me`                    | `{signedIn: true}` か 401                                                                                                                                     |
-| DELETE | `/api/account`               | アカウントと全データを消す                                                                                                                                    |
-| GET    | `/api/profile`               | なければ作る → `{agreedVersion, termsVersion}`                                                                                                                |
-| POST   | `/api/agree`                 | `{version}` (今の版だけ。違えば 400) → `{ok: true}`                                                                                                           |
-| POST   | `/api/questions`             | `{body, a, b, hours(1・6・24)}` → 201 `{id}` (検査の順は下)                                                                                                   |
-| GET    | `/api/deck`                  | 答えるのカード (ほかの人の締め切り前の二択 20 件まで) → `{questions: [{id, body, a, b, closesAt, createdAt}]}`。同意していなければ 403                        |
-| POST   | `/api/questions/:id/vote`    | `{choice: "a" \| "b"}` → 今の票の数 `{a, b}`。ひとり 1 票 (2 回目は 409)。自分の・ない・締め切りずみは 404。1 時間に 300 票まで (429)。同意していなければ 403 |
-| GET    | `/api/mine`                  | 自分の二択 (片付ける前のもの) を新しい順に → `{questions: [{id, body, a, b, closesAt, votesA, votesB, decided}]}`                                             |
-| GET    | `/api/voted`                 | 自分が票を入れた二択 (片付ける前のもの) を入れた新しい順に → `{questions: [{…, mine, votesA, votesB, decided}]}`                                              |
-| POST   | `/api/questions/:id/decide`  | `{choice: "a" \| "b"}` (違えば 400) → `{ok: true}`。「こっちにした」。持ち主だけ (ほかの人・ないものは 404)。締め切りの前でも後でもよい                       |
-| DELETE | `/api/questions/:id`         | 自分の二択を票と通報ごと消す → `{ok: true}`。持ち主だけ (ほかの人・ないものは 404)                                                                            |
+| 方法   | 道                          | 中身                                                                                                                                                          |
+| ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/auth/google/start`    | → `{url}` (Google の画面。state と nonce は D1 に 5 分)                                                                                                       |
+| POST   | `/api/auth/google/finish`   | `{state, idToken}` → Cookie (id_token を Google の公開鍵で確かめる)                                                                                           |
+| GET    | `/api/auth/google`          | → `{linked}` (パスキーのころの人に「Google をつなぐ」を出すため)                                                                                              |
+| POST   | `/api/auth/logout`          | Cookie を消す                                                                                                                                                 |
+| GET    | `/api/me`                   | `{signedIn: true}` か 401                                                                                                                                     |
+| DELETE | `/api/account`              | アカウントと全データを消す                                                                                                                                    |
+| GET    | `/api/profile`              | なければ作る → `{agreedVersion, termsVersion}`                                                                                                                |
+| POST   | `/api/agree`                | `{version}` (今の版だけ。違えば 400) → `{ok: true}`                                                                                                           |
+| POST   | `/api/questions`            | `{body, a, b, hours(1・6・24)}` → 201 `{id}` (検査の順は下)                                                                                                   |
+| GET    | `/api/deck`                 | 答えるのカード (ほかの人の締め切り前の二択 20 件まで) → `{questions: [{id, body, a, b, closesAt, createdAt}]}`。同意していなければ 403                        |
+| POST   | `/api/questions/:id/vote`   | `{choice: "a" \| "b"}` → 今の票の数 `{a, b}`。ひとり 1 票 (2 回目は 409)。自分の・ない・締め切りずみは 404。1 時間に 300 票まで (429)。同意していなければ 403 |
+| GET    | `/api/mine`                 | 自分の二択 (片付ける前のもの) を新しい順に → `{questions: [{id, body, a, b, closesAt, votesA, votesB, decided}]}`                                             |
+| GET    | `/api/voted`                | 自分が票を入れた二択 (片付ける前のもの) を入れた新しい順に → `{questions: [{…, mine, votesA, votesB, decided}]}`                                              |
+| POST   | `/api/questions/:id/decide` | `{choice: "a" \| "b"}` (違えば 400) → `{ok: true}`。「こっちにした」。持ち主だけ (ほかの人・ないものは 404)。締め切りの前でも後でもよい                       |
+| DELETE | `/api/questions/:id`        | 自分の二択を票と通報ごと消す → `{ok: true}`。持ち主だけ (ほかの人・ないものは 404)                                                                            |
 
 POST /api/questions の検査の順 (最初に当たったもので返す):
 
