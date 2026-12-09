@@ -1,9 +1,10 @@
 // マイページ: 票を入れた二択 (自分の票・自分が入れた方の割合・どちらにしたか) と、自分が聞いたことの一覧。
 // 聞いたことは問い・人数・残り時間と、票が多かった方の選択肢をそのまま色付きで
 // (A は .choice-a、B は .choice-b。色の帯や棒は置かない)。
-// 下に設定 (パスキー・規約・ポリシー・お問い合わせ・ログアウト・アカウントを削除)。言葉は決まった名前だけ。
+// 下に設定 (ログイン (Google)・規約・ポリシー・お問い合わせ・ログアウト・アカウントを削除)。言葉は決まった名前だけ。
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, friendly, type Choice, type MyQuestion, type VotedQuestion } from "./client";
+import { startGoogle } from "./google";
 import { LegalDialog, type LegalKind } from "./Legal";
 import { ResultSheet } from "./ResultSheet";
 
@@ -78,6 +79,15 @@ function Settings({ onSignedOut }: { onSignedOut: () => void }) {
     setError("");
     f().then(onSignedOut, (e: unknown) => setError(friendly(e, "できませんでした")));
   };
+  // パスキーのころの人だけ「Google をつなぐ」(ログインは Google だけ、2026-12-09)。読めなければ出さない
+  const [linked, setLinked] = useState(true);
+  useEffect(() => {
+    api.googleLinked().then(setLinked, () => setLinked(true));
+  }, []);
+  const link = () => {
+    setError("");
+    startGoogle().catch((e: unknown) => setError(friendly(e, "Google の画面へ移れませんでした")));
+  };
   const remove = () => {
     if (confirm("アカウントと、聞いた二択・入れた票を全部消しますか?")) run(api.deleteAccount);
   };
@@ -85,7 +95,13 @@ function Settings({ onSignedOut }: { onSignedOut: () => void }) {
     <div aria-label="設定" className="settings">
       <h2>{"設定"}</h2>
       <div className="rows">
-        <span className="passkey">{"パスキーでログイン中"}</span>
+        {linked ? (
+          <span className="signin">{"Google でログイン中"}</span>
+        ) : (
+          <button type="button" onClick={link}>
+            {"Google をつなぐ"}
+          </button>
+        )}
         <button type="button" onClick={() => setOpen("terms")}>
           {"利用規約"}
         </button>

@@ -3,8 +3,8 @@
 // わくわくポイント:「暇なときは他人の迷いに次々と一票を返せる」。最後のカードに票を入れたら deck を読み直し、新しい二択を後ろに足す (同じ ID は足さない)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, DECK, NOW, render, section, setup, teardown, type World } from "./app-harness";
 

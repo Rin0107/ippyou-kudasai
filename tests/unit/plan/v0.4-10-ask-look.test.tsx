@@ -6,8 +6,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { rules } from "./v0.4-css";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, render, section, setup, tab, teardown } from "./app-harness";
 

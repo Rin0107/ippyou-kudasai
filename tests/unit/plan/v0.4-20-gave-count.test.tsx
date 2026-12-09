@@ -3,8 +3,8 @@
 // 体験の核 2:「票を返すと自分のが先に出る」を、答えるの画面で見せる。開いてから返した票の数 (端末にもサーバーにも残さない、画面の中だけ)。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, render, section, setup, teardown, type World } from "./app-harness";
 

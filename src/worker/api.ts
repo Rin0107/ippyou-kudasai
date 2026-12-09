@@ -7,7 +7,7 @@ import { TERMS_VERSION } from "../terms";
 import type { Store } from "./db";
 import { randomId } from "./session";
 
-export const MAX_BODY_BYTES = 16_384; // 16KB: 文字だけの二択とパスキーの応答に足りる
+export const MAX_BODY_BYTES = 16_384; // 16KB: 文字だけの二択と Google の id_token (4KB まで) に足りる
 const Id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 export function json(body: unknown, status = 200): Response {

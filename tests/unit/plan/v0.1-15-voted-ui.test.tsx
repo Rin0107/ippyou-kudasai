@@ -3,8 +3,8 @@
 // 票を入れた人にも結果が届く (体験の核 3)。マイページの「票を入れた二択」に、自分の票・割合・どちらにしたか。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, section, setup, tab, teardown, type World } from "./app-harness";
 

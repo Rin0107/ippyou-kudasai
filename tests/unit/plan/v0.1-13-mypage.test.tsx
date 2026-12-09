@@ -4,8 +4,8 @@
 // 「ここは、多かった方の選択肢をそのまま、色付きで」「なにこの色、。いらない」(色の帯は置かない)。A は朱・B は青緑、同数なら両方。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { readFileSync } from "node:fs";
 import { render, section, setup, tab, teardown } from "./app-harness";

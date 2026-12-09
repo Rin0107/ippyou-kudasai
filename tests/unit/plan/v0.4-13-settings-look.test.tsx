@@ -5,8 +5,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { rules } from "./v0.4-css";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, section, setup, tab, teardown } from "./app-harness";
 
@@ -21,11 +21,11 @@ const settings = async () => {
   return section(el, "マイページ")?.querySelector('[aria-label="設定"]') as HTMLElement;
 };
 
-test("AC-1: パスキー・利用規約・プライバシーポリシー・お問い合わせ・ログアウト・アカウントを削除 は、この順で 1 つの .rows の中", async () => {
+test("AC-1: ログイン (Google)・利用規約・プライバシーポリシー・お問い合わせ・ログアウト・アカウントを削除 は、この順で 1 つの .rows の中", async () => {
   const s = await settings();
   const rows = s.querySelector(".rows") as HTMLElement;
   expect([...rows.children].map((c) => c.textContent?.trim())).toEqual([
-    "パスキーでログイン中",
+    "Google でログイン中",
     "利用規約",
     "プライバシーポリシー",
     "お問い合わせ",

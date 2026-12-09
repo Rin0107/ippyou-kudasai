@@ -10,7 +10,8 @@ import { routeKey, ROUTES } from "../../../src/worker/api";
 afterEach(() => vi.unstubAllGlobals());
 
 /** index.ts が ROUTES の前に受け持つ道 (ログイン・ログアウト・アカウント) */
-const OUTSIDE = new Set(["GET me", "POST auth/:id", "DELETE account"]);
+// 2026-12-09: Google のログインにして、index.ts に GET auth/google (Google がつながっているか) が増えた
+const OUTSIDE = new Set(["GET me", "POST auth/:id", "GET auth/:id", "DELETE account"]);
 
 test("AC-1: api の関数が呼ぶ道は、どれもサーバーにある (404 にならない)", async () => {
   const seen: string[] = [];

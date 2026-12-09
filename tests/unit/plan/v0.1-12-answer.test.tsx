@@ -4,8 +4,8 @@
 // 1 画面に 1 枚のカード (scroll-snap で 1 枚ずつ止まる)。押すだけ。カードの補足は経過時間だけ。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { readFileSync } from "node:fs";
 import { button, click, render, section, setup, teardown, type World } from "./app-harness";

@@ -3,8 +3,8 @@
 // マイページの二択を押すと結果 (体験の核 3:「票の割合が見える。決めたら「こっちにした」で締められる」)。自分の二択はいつでも消せる。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { button, click, dialog, render, section, setup, tab, teardown, type World } from "./app-harness";
 

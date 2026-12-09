@@ -2,8 +2,8 @@
 // マイページ (src/MyPage.tsx) の細かいところ: 残り時間の境目・開くたびに読む・読めないとき。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../src/google", () => pk);
 
 import { remaining, share } from "../../src/MyPage";
 import {
@@ -108,4 +108,16 @@ test("設定: 通信そのものが失敗したら「できませんでした」
   await click(button(s, "お問い合わせ"));
   await click(button(dialog("お問い合わせ") as Element, "閉じる"));
   expect(dialog("お問い合わせ")).toBeNull();
+});
+
+test("パスキーのころの人 (Google がまだ) には、設定に「Google をつなぐ」。移れなければ理由を出す", async () => {
+  w.routes["auth/google"] = () => [200, { linked: false }];
+  const el = await render();
+  await tab(el, "マイページ");
+  const set = section(el, "マイページ")?.querySelector('[aria-label="設定"]') as HTMLElement;
+  expect(set.textContent).not.toContain("Google でログイン中");
+  pk.startGoogle.mockRejectedValueOnce(new Error("x"));
+  await click(button(set, "Google をつなぐ"));
+  expect(pk.startGoogle).toHaveBeenCalledTimes(1);
+  expect(set.textContent).toContain("Google の画面へ移れませんでした");
 });

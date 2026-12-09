@@ -600,7 +600,7 @@ button {
 .settings h2 {
   margin: 0;
 }
-.settings .passkey {
+.settings .signin {
   min-height: 3rem;
   display: flex;
   align-items: center;

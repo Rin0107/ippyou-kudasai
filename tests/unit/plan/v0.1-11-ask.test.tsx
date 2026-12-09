@@ -4,8 +4,8 @@
 // 持ち主:「30文字まで」「ひとこといらない」「そろうまで「聞く」は押せない」「入力欄は画面の幅に収める」。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { readFileSync } from "node:fs";
 import { button, click, render, section, setup, tab, teardown, type, type World } from "./app-harness";

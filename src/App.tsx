@@ -4,7 +4,7 @@ import { Agree } from "./Agree";
 import { api, ApiError } from "./client";
 import { Home } from "./Home";
 import { LegalDialog, type LegalKind } from "./Legal";
-import { login, register } from "./passkey";
+import { finishGoogle, startGoogle } from "./google";
 
 function message(e: unknown): string {
   return e instanceof Error ? e.message : "失敗した";
@@ -27,8 +27,14 @@ export function App() {
         ),
     );
   }, []);
+  const [loginError, setLoginError] = useState("");
   useEffect(() => {
-    api.me().then(signedIn, () => setScreen("out"));
+    const check = () => api.me().then(signedIn, () => setScreen("out"));
+    // Google から戻ったところなら、先にログインを済ませる
+    finishGoogle().then(check, (e: unknown) => {
+      setLoginError(message(e));
+      void check();
+    });
   }, [signedIn]);
   if (screen === "loading") return <main aria-busy="true" />;
   if (typeof screen === "object" && "failed" in screen)
@@ -38,17 +44,22 @@ export function App() {
         <p role="alert">{screen.failed}</p>
       </main>
     );
-  if (screen === "out") return <Welcome onIn={signedIn} />;
+  if (screen === "out") return <Welcome initialError={loginError} />;
   if (screen === "home") return <Home onSignedOut={() => setScreen("out")} />;
   return <Agree termsVersion={screen.agree} onAgreed={() => setScreen("home")} />;
 }
 
-function Welcome({ onIn }: { onIn: () => void }) {
-  const [error, setError] = useState("");
+function Welcome({ initialError }: { initialError: string }) {
+  const [error, setError] = useState(initialError);
+  const [busy, setBusy] = useState(false);
   const [legal, setLegal] = useState<LegalKind | null>(null);
-  const run = (f: () => Promise<void>) => () => {
+  const google = () => {
     setError("");
-    f().then(onIn, (e: unknown) => setError(message(e)));
+    setBusy(true);
+    startGoogle().catch((e: unknown) => {
+      setError(message(e));
+      setBusy(false);
+    });
   };
   return (
     <main className="welcome">
@@ -71,13 +82,10 @@ function Welcome({ onIn }: { onIn: () => void }) {
           <span className="pct">57%</span>
         </div>
       </div>
-      <p>ログインはパスキーだけ。パスワードもメールアドレスも要りません。</p>
-      {/* パスキーに名前を付けさせない (持ち主の指定、2026-11-26)。端末の一覧にはアプリの名前で出る */}
-      <button type="button" className="go" onClick={run(() => register("ippyou-kudasai"))}>
-        はじめる
-      </button>
-      <button type="button" className="ghost" onClick={run(login)}>
-        パスキーでログイン
+      <p>ログインは Google だけ。パスワードはなく、メールアドレスも名前も受け取りません。</p>
+      {/* ログインは Google だけ (持ち主の決定 2026-12-09)。はじめての人も前からの人も同じボタン */}
+      <button type="button" className="go" disabled={busy} onClick={google}>
+        Google ではじめる
       </button>
       {error && <p role="alert">{error}</p>}
       <nav aria-label="規約">

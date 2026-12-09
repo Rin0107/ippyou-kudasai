@@ -4,8 +4,8 @@
 // 体験の核 1:「二択を 10 秒で投げられる」。見出し・例・残りの字数を出す。
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-const pk = vi.hoisted(() => ({ register: vi.fn(), login: vi.fn() }));
-vi.mock("../../../src/passkey", () => pk);
+const pk = vi.hoisted(() => ({ startGoogle: vi.fn(), finishGoogle: vi.fn(async () => false) }));
+vi.mock("../../../src/google", () => pk);
 
 import { render, section, setup, tab, teardown, type } from "./app-harness";
 
